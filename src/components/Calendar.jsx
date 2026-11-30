@@ -67,7 +67,19 @@ function ReminderCard({ r, dayKey, onChange, onDelete, autoFocus, noRing }) {
 }
 
 /* The calendar: this month and the next 12, click a day to add, name and write reminders. */
-export function Calendar({ reminders, onReminders, onClose, startKey, alarmCount = 0 }) {
+// plain text of a sticky note (for the short preview in the calendar)
+const noteText = (doc) => {
+  const out = [];
+  const walk = (n) => {
+    if (n?.type === "text") out.push(n.text);
+    (n?.content || []).forEach(walk);
+    if (n?.type === "paragraph" || n?.type === "listItem") out.push(" ");
+  };
+  walk(doc);
+  return out.join("").replace(/\s+/g, " ").trim();
+};
+
+export function Calendar({ reminders, onReminders, onClose, startKey, alarmCount = 0, stickies = [] }) {
   const today = new Date();
   const todayKey = dateKey(today);
   const [offset, setOffset] = useState(() => {
@@ -151,7 +163,10 @@ export function Calendar({ reminders, onReminders, onClose, startKey, alarmCount
                 const cls = ["cal-day", k === todayKey && "today", k === selected && "sel", k < todayKey && "past", items.length && "has"].filter(Boolean).join(" ");
                 return (
                   <button key={k} className={cls} onClick={() => setSelected(k)} aria-label={`${prettyDate(k)}${items.length ? `, ${items.length} reminder${items.length > 1 ? "s" : ""}` : ""}`} aria-pressed={k === selected}>
-                    <span className="cal-num">{d.getDate()}</span>
+                    <span className="cal-num">
+                      {d.getDate()}
+                      {stickies.some((n) => n.day === k) && <i className="cal-pinmark" title="Sticky note pinned to this day">📌</i>}
+                    </span>
                     {items.slice(0, 2).map((r) => (
                       <span key={r.id} className="cal-chip">
                         {r.time && <em>{r.time}</em>}
@@ -177,6 +192,18 @@ export function Calendar({ reminders, onReminders, onClose, startKey, alarmCount
               + Add reminder
             </button>
             {full && <p className="cal-none">You have {MAX_REMINDERS} reminders. Delete some to add more.</p>}
+            {stickies.some((n) => n.day === selected) && (
+              <div className="cal-pins">
+                <span>📌 Sticky notes on this day</span>
+                {stickies
+                  .filter((n) => n.day === selected)
+                  .map((n) => (
+                    <p key={n.id} className={`cal-pin stk-${n.color}`}>
+                      {noteText(n.doc).slice(0, 120) || "Empty note"}
+                    </p>
+                  ))}
+              </div>
+            )}
           </aside>
         </div>
       </div>

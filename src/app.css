@@ -589,3 +589,25 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
   transition: background 0.2s, color 0.2s, translate 0.6s var(--rise); }
 .pp-btn:hover:not(:disabled) { background: var(--fg); color: var(--bg); translate: 0 -2px; }
 .pp-note { margin: 12px 0 0; font-size: 11px; color: var(--dim); }
+
+/* ---------- Weekly review (Sundays) ---------- */
+.wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.wr-stats > div { border: var(--stroke) solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; align-content: start;
+  transition: border-color 0.2s, translate 0.5s var(--rise); }
+.wr-stats > div:hover { border-color: var(--fg); translate: 0 -2px; }
+.wr-stats span { font-size: 12px; color: var(--dim); }
+.wr-stats b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wr-big b { font-size: 30px; font-weight: 900; font-stretch: 112%; line-height: 1.05; }
+.wr-big em { font-style: normal; font-size: 12px; color: var(--dim); }
+.wr-big em.up { color: var(--fg); font-weight: 700; }
+.wr-last { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
+.wr-last i { color: var(--fg); }
+.wr-note { display: grid; gap: 6px; margin-top: 12px; }
+.wr-note span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.wr-note textarea { background: var(--bg); color: var(--fg); border: var(--stroke) solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical; }
+.wr-note textarea:focus { outline: none; border-color: var(--fg); }
+
+/* Settings: backup row */
+.st-backup-btns { flex: none; display: flex; gap: 6px; }
+.st-backup .st-backup-ask { display: grid; gap: 8px; margin-top: 6px; color: var(--fg) !important; font-size: 13px !important; }
+.st-backup-ask span { display: flex; gap: 6px; }

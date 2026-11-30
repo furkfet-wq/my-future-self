@@ -61,6 +61,11 @@ export function newSticky(from) {
   return { id: newId(), x: Math.max(0, Math.min(x, pageWidth() - W)), y: Math.max(0, y), w: W, h: H, color: from?.color || "yellow", doc: { type: "doc", content: [{ type: "paragraph" }] } };
 }
 
+const pinLabel = (k) => {
+  const [y, m, d] = k.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+};
+
 function Icon({ d, size = 16 }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
@@ -105,6 +110,7 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
       setMsg("");
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
+        timer.current = null; // handed over: nothing left to hand over when the note goes away
         const doc = ed.getJSON();
         lastSent.current = JSON.stringify(doc);
         changeRef.current({ doc });
@@ -211,7 +217,9 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
         <button className="stk-icon" onClick={onAdd} disabled={!canAdd} aria-label="New note" title={canAdd ? "New note" : `You have ${MAX_STICKIES} sticky notes (the most). Delete one to add another.`}>
           <Icon d="M12 5v14M5 12h14" />
         </button>
-        <span className="stk-grip" aria-hidden="true" />
+        <span className="stk-grip" aria-hidden="true">
+          {note.day && <em className="stk-day" title="This note shows only on this date">📌 {pinLabel(note.day)}</em>}
+        </span>
         <button className={`stk-icon${menu ? " on" : ""}`} onClick={() => (setMenu((m) => !m), setAsking(false))} aria-label="Menu" title="Menu" aria-expanded={menu}>
           <Icon d="M6 12h.01M12 12h.01M18 12h.01" />
         </button>
@@ -244,6 +252,23 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
                     title={COLOUR_NAMES[c]}
                   />
                 ))}
+              </div>
+              <div className="stk-pin">
+                <span className="stk-pal-lbl">Show on</span>
+                <div className="stk-pin-row">
+                  <button className={`stk-pin-opt${note.day ? "" : " on"}`} onClick={() => onChange({ day: undefined })}>
+                    Every day
+                  </button>
+                  <label className={`stk-pin-opt${note.day ? " on" : ""}`} title="Only on this date (like a mini reminder)">
+                    <Icon d="M9 3h6l-1 6 3 3H7l3-3zM12 15v6" size={14} />
+                    <input
+                      type="date"
+                      value={note.day || ""}
+                      onChange={(e) => e.target.value && onChange({ day: e.target.value })}
+                      aria-label="Show this note only on this date"
+                    />
+                  </label>
+                </div>
               </div>
               <button className="stk-menu-item" onClick={() => setAsking(true)}>
                 <Icon d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" />

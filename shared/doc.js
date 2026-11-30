@@ -204,6 +204,7 @@ export function cleanStickies(list) {
       h: num(n.h, 150, 900, 300),
       color: STICKY_COLOURS.includes(n.color) ? n.color : "yellow",
       doc: cleanStickyDoc(n.doc),
+      ...(typeof n.day === "string" && DAY.test(n.day) ? { day: n.day } : {}), // pinned: shows only on this date
     });
   }
   return out;
@@ -271,9 +272,54 @@ export function cleanDoc(doc) {
       alarms,
       reminders: cleanReminders(s.reminders, MAX_ALARMS - alarms.length),
       stickies: cleanStickies(s.stickies),
+      spending: cleanSpending(s.spending),
+      goals: cleanGoals(s.goals),
+      reviews: cleanReviews(s.reviews),
     },
     settings,
   };
+}
+
+// ---- Money window: spending by category, savings goals ----
+// spending: { "YYYY-MM-DD": { food: 12.5, ... } } (each amount is also part of that day's "spent" log)
+export const SPEND_CATS = ["food", "transport", "shopping", "bills", "fun", "health", "other"];
+export const MAX_GOALS = 10;
+const MONEY_MAX = 1_000_000_000;
+const money2 = (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MONEY_MAX ? Math.round(v * 100) / 100 : null);
+function cleanSpending(days) {
+  const out = {};
+  for (const [day, cats] of Object.entries(isObj(days) ? days : {})) {
+    if (!DAY.test(day) || !isObj(cats)) continue;
+    const kept = {};
+    for (const c of SPEND_CATS) {
+      const v = money2(cats[c]);
+      if (v != null) kept[c] = v;
+    }
+    if (Object.keys(kept).length) out[day] = kept;
+  }
+  return out;
+}
+// goals: [{ id, name, target, by }] (by = "YYYY-MM-DD" or ""); progress is Total money against target
+function cleanGoals(list) {
+  const out = [];
+  for (const g of Array.isArray(list) ? list : []) {
+    if (out.length >= MAX_GOALS) break;
+    if (!isObj(g) || typeof g.id !== "string" || !g.id || g.id.length > 24 || out.some((o) => o.id === g.id)) continue;
+    const target = money2(g.target);
+    if (target == null) continue;
+    out.push({ id: g.id, name: typeof g.name === "string" ? g.name.trim().slice(0, 40) : "", target, by: typeof g.by === "string" && DAY.test(g.by) ? g.by : "" });
+  }
+  return out;
+}
+// weekly review: { "<Monday YYYY-MM-DD>": "what I will do better" }
+export const REVIEW_MAX = 500;
+function cleanReviews(map) {
+  const out = {};
+  for (const [week, text] of Object.entries(isObj(map) ? map : {})) {
+    if (!DAY.test(week) || typeof text !== "string" || !text.trim()) continue;
+    out[week] = text.slice(0, REVIEW_MAX);
+  }
+  return out;
 }
 
 // Same content, whatever the key order.

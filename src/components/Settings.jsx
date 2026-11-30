@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
 import { SETTINGS_KEY as KEY, DEFAULT_SETTINGS } from "../lib/startup.js";
+import { cleanDoc } from "../../shared/doc.js";
 export { DEFAULT_SETTINGS };
 
 // Every graph that can be hidden with its × button.
@@ -92,7 +93,74 @@ function StartMoney({ value, onChange }) {
   );
 }
 
-export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChangePin, pinOn, onPin, startBalance, onStartBalance }) {
+const BACKUP_MAX = 8 * 1024 * 1024; // a backup file bigger than this is refused
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Backup: download everything as one file, or put a backup file back (replaces all data, asks first).
+function Backup({ getDoc, onRestore }) {
+  const [pending, setPending] = useState(null); // { doc, when } waiting for "Replace"
+  const [msg, setMsg] = useState("");
+  const file = useRef(null);
+  const download = () => {
+    const doc = getDoc();
+    const blob = new Blob([JSON.stringify({ app: "my-future-self", exported: new Date().toISOString(), ...doc }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `my-future-self-backup-${today()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setMsg("Backup downloaded.");
+  };
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setPending(null);
+    if (f.size > BACKUP_MAX) return setMsg("That file is too big to be a backup.");
+    try {
+      const raw = JSON.parse(await f.text());
+      const doc = cleanDoc(raw); // only known, checked data gets in
+      if (!doc || !Array.isArray(raw?.state?.habits)) throw new Error("not a backup");
+      const when = typeof raw.exported === "string" ? new Date(raw.exported) : null;
+      setPending({ doc, when: when && !isNaN(when) ? when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "" });
+      setMsg("");
+    } catch {
+      setMsg("That file is not a My Future Self backup.");
+    }
+  };
+  return (
+    <div className="st-row st-backup">
+      <div>
+        <b>Backup</b>
+        <span>{msg || "Download all your data as a file, or put a backup back."}</span>
+        {pending && (
+          <span className="st-backup-ask">
+            Replace ALL your data{pending.when ? ` with the backup from ${pending.when}` : ""}? This changes every device and cannot be undone.
+            <span>
+              <button className="cal-small danger" onClick={() => (onRestore(pending.doc), setPending(null), setMsg("Backup restored."))}>
+                Replace
+              </button>
+              <button className="cal-small" onClick={() => setPending(null)}>
+                Cancel
+              </button>
+            </span>
+          </span>
+        )}
+      </div>
+      <span className="st-backup-btns">
+        <button className="cal-small" onClick={download}>
+          Download
+        </button>
+        <button className="cal-small" onClick={() => file.current?.click()}>
+          Restore
+        </button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={pick} />
+      </span>
+    </div>
+  );
+}
+
+export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChangePin, pinOn, onPin, startBalance, onStartBalance, getDoc, onRestore }) {
   const root = useRef(null);
   const set = (k) => (v) => onChange({ ...settings, [k]: v });
   const muslim = settings.muslim !== false;
@@ -136,6 +204,7 @@ export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChan
         )}
         <Switch label="Motivation quote" hint="Quote next to the cube" on={settings.quote} onChange={set("quote")} />
         <StartMoney value={startBalance} onChange={onStartBalance} />
+        {getDoc && <Backup getDoc={getDoc} onRestore={onRestore} />}
         <Switch label="PIN lock" hint="Ask for a 10-digit PIN when the app opens. Off by default." on={pinOn} onChange={onPin} />
         {pinOn && (
           <div className="st-test st-pin">

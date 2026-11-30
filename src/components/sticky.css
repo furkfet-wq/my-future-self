@@ -131,3 +131,16 @@
 /* at the limit (50 notes): the new-note buttons grey out (their tooltip says why) */
 .tool-btn.stk-btn:disabled { opacity: 0.3; cursor: not-allowed; translate: none; box-shadow: none; border-color: var(--line); }
 .stk-icon:disabled { opacity: 0.25 !important; cursor: not-allowed; background: none !important; }
+
+/* pin to a day: "Show on" in the ⋯ menu; a pinned note shows only on that date and says so in its top bar */
+.stk-pin { display: grid; gap: 5px; margin-bottom: 8px; }
+.stk-pin-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.stk-pin-opt { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; font-size: 13px; color: var(--ink);
+  border: 1px solid rgba(0, 0, 0, 0.18); background: transparent; cursor: pointer; }
+.stk-charcoal .stk-pin-opt { border-color: rgba(255, 255, 255, 0.3); }
+.stk-pin-opt.on { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.stk-pin-opt input { border: none; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 0; color-scheme: light; }
+.stk-charcoal .stk-pin-opt input { color-scheme: dark; }
+.stk-pin-opt svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stk-grip { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.stk-day { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

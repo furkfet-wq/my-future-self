@@ -22,6 +22,9 @@ function seed() {
     stickies: [],
     noteTabs: [],
     crosses: {},
+    spending: {},
+    goals: [],
+    reviews: {},
   };
 }
 
@@ -34,6 +37,9 @@ function load() {
     return seed();
   }
 }
+
+const isMap = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+const round2 = (v) => Math.round(v * 100) / 100;
 
 // Keeps only the known fields (used for saved copies and copies from another device).
 function clean(s) {
@@ -50,6 +56,9 @@ function clean(s) {
     stickies: Array.isArray(s.stickies) ? s.stickies : [],
     noteTabs: Array.isArray(s.noteTabs) ? s.noteTabs : [],
     crosses: s.crosses && typeof s.crosses === "object" ? s.crosses : {},
+    spending: isMap(s.spending) ? s.spending : {},
+    goals: Array.isArray(s.goals) ? s.goals : [],
+    reviews: isMap(s.reviews) ? s.reviews : {},
   };
 }
 
@@ -132,6 +141,43 @@ function reducer(state, action) {
       return { ...state, notes: action.notes };
     case "setNoteTabs": // the old single note now lives in the tabs
       return { ...state, noteTabs: action.tabs, notes: null };
+    // Money window: spending with a category also adds to that day's "spent" log (and removing takes it back off)
+    case "addSpend": {
+      const { key, cat } = action;
+      const amount = round2(action.amount);
+      if (!(amount > 0)) return state;
+      const day = { ...(state.spending?.[key] || {}) };
+      day[cat] = round2((day[cat] || 0) + amount);
+      const log = { ...(state.logs[key] || {}) };
+      log.spent = round2((Number.isFinite(log.spent) ? log.spent : 0) + amount);
+      return { ...state, spending: { ...(state.spending || {}), [key]: day }, logs: { ...state.logs, [key]: log } };
+    }
+    case "removeSpend": {
+      const { key, cat } = action;
+      const amount = state.spending?.[key]?.[cat];
+      if (!amount) return state;
+      const day = { ...state.spending[key] };
+      delete day[cat];
+      const spending = { ...state.spending };
+      if (Object.keys(day).length) spending[key] = day;
+      else delete spending[key];
+      const logs = { ...state.logs };
+      const log = { ...(logs[key] || {}) };
+      const left = round2((Number.isFinite(log.spent) ? log.spent : 0) - amount);
+      if (left > 0) log.spent = left;
+      else delete log.spent;
+      if (Object.values(log).some((v) => v != null)) logs[key] = log;
+      else delete logs[key];
+      return { ...state, spending, logs };
+    }
+    case "setGoals":
+      return { ...state, goals: action.goals };
+    case "setReview": {
+      const reviews = { ...(state.reviews || {}) };
+      if (action.text.trim()) reviews[action.week] = action.text;
+      else delete reviews[action.week];
+      return { ...state, reviews };
+    }
     case "setStickies":
       return { ...state, stickies: action.stickies };
     case "setReminders":
@@ -172,6 +218,10 @@ export function useStore() {
     setAlarms: (alarms) => dispatch({ type: "setAlarms", alarms }),
     setReminders: (reminders) => dispatch({ type: "setReminders", reminders }),
     setStickies: (stickies) => dispatch({ type: "setStickies", stickies }),
+    addSpend: (key, cat, amount) => dispatch({ type: "addSpend", key, cat, amount }),
+    removeSpend: (key, cat) => dispatch({ type: "removeSpend", key, cat }),
+    setGoals: (goals) => dispatch({ type: "setGoals", goals }),
+    setReview: (week, text) => dispatch({ type: "setReview", week, text }),
     setNoteTabs: (tabs) => dispatch({ type: "setNoteTabs", tabs }),
     cross: (key, id) => dispatch({ type: "cross", key, id }),
   };

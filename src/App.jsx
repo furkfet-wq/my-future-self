@@ -35,7 +35,9 @@ import { Notepad, NotepadButton } from "./components/Notepad.jsx";
 import { Calculator, CalculatorButton } from "./components/Calculator.jsx";
 import { Calendar, CalendarButton } from "./components/Calendar.jsx";
 import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
-import { MAX_STICKIES } from "../shared/doc.js";
+import { Money, MoneyButton } from "./components/Money.jsx";
+import WeeklyReview from "./components/WeeklyReview.jsx";
+import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
 import { dueReminders } from "./lib/reminders.js";
 import { ringingCount } from "../shared/doc.js";
 import { dueAlarms } from "./lib/clock.js";
@@ -332,10 +334,26 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   const closeCalendar = useCallback(() => setCalendarAt(null), []);
   const [freshSticky, setFreshSticky] = useState(null); // the note just made gets the cursor
   const stickies = state.stickies || [];
+  // a note pinned to a day shows only on that date; the others stay saved (the notes layer only gets the shown ones)
+  const shownStickies = stickies.filter((n) => !n.day || n.day === dateKey(now));
   const setStickies = (list, freshId) => {
     actions.setStickies(list);
     if (freshId) setFreshSticky(freshId);
   };
+  const stickiesRef = useRef(stickies);
+  stickiesRef.current = stickies;
+  // `list` = the notes on screen now; notes pinned to another day are kept from the latest saved list
+  // (read through a ref, so a late call from a note that just left the screen can never drop them)
+  const setShownStickies = (list, freshId) => {
+    const today = dateKey(new Date());
+    const ids = new Set(list.map((n) => n.id));
+    const hidden = stickiesRef.current.filter((n) => n.day && n.day !== today && !ids.has(n.id));
+    setStickies([...hidden, ...list], freshId);
+  };
+  // weekly review card: Sundays (add #review to the address to see it on any day)
+  const reviewPreview = typeof location !== "undefined" && location.hash === "#review";
+  const [moneyOpen, setMoneyOpen] = useState(false);
+  const closeMoney = useCallback(() => setMoneyOpen(false), []);
   const [timer, setTimer] = useLocal("mfs-timer-v1", { endsAt: null, pausedLeft: null, total: 0 });
   const [sw, setSw] = useLocal("mfs-stopwatch-v1", { startedAt: null, banked: 0, laps: [] });
   const [snooze, setSnooze] = useLocal("mfs-snooze-v1", null); // { at, label }
@@ -466,8 +484,9 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
         />
       )}
       {calcOpen && <Calculator onClose={closeCalc} />}
-      {ready && <StickyNotes notes={stickies} onNotes={setStickies} freshId={freshSticky} />}
-      {calendarAt !== null && <Calendar reminders={state.reminders || {}} onReminders={actions.setReminders} onClose={closeCalendar} startKey={calendarAt || undefined} alarmCount={(state.alarms || []).length} />}
+      {ready && <StickyNotes notes={shownStickies} onNotes={setShownStickies} freshId={freshSticky} />}
+      {calendarAt !== null && <Calendar reminders={state.reminders || {}} onReminders={actions.setReminders} onClose={closeCalendar} startKey={calendarAt || undefined} alarmCount={(state.alarms || []).length} stickies={stickies} />}
+      {moneyOpen && <Money state={state} balance={balance} actions={actions} onClose={closeMoney} />}
       {ring && (
         <AlarmBanner
           kind={ring.kind}
@@ -499,6 +518,12 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           onClose={() => setSettingsOpen(false)}
           startBalance={state.startBalance}
           onStartBalance={actions.setStartBalance}
+          getDoc={() => cleanDoc({ state, settings })}
+          onRestore={(doc) => {
+            actions.replace(doc.state);
+            changeSettings({ ...DEFAULT_SETTINGS, ...doc.settings });
+            setSyncNote({ id: Date.now(), text: "Backup restored" });
+          }}
           pinOn={pinOn}
           onPin={(want) => {
             setSettingsOpen(false);
@@ -580,6 +605,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
               <NotepadButton onClick={() => setNotepadOpen((o) => !o)} />
               <CalculatorButton onClick={() => setCalcOpen((o) => !o)} />
               <CalendarButton onClick={() => setCalendarAt("")} />
+              <MoneyButton onClick={() => setMoneyOpen(true)} />
               <StickyButton
                 disabled={stickies.length >= MAX_STICKIES}
                 onClick={() => {
@@ -590,6 +616,8 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
             </>
           }
         />
+
+        {(now.getDay() === 0 || reviewPreview) && <WeeklyReview state={state} muslim={muslim} onReview={actions.setReview} />}
 
         <Header
           year={year}

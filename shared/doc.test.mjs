@@ -202,3 +202,30 @@ test("notepad tabs: at most 25, 100,000 letters for all tabs together", async ()
   assert.equal(noteLetters(tabs[0].doc) + noteLetters(tabs[1].doc), NOTE_MAX_CHARS);
   assert.equal(cleanNoteTabs(Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, doc: doc(1) }))).length, MAX_NOTE_TABS);
 });
+
+test("money, goals, weekly review and pinned stickies are cleaned", async () => {
+  const { cleanDoc, MAX_GOALS } = await import("./doc.js");
+  const doc = cleanDoc({
+    state: {
+      habits: [],
+      spending: { "2026-11-30": { food: 12.345, fun: -5, rent: 9, bills: "7" }, bad: { food: 1 }, "2026-11-29": { other: 0 } },
+      goals: [
+        { id: "g1", name: "  Laptop  ", target: 500, by: "2027-03-01", extra: 1 },
+        { id: "g1", name: "dup", target: 9 },
+        { id: "g2", name: "No target", target: 0 },
+        { id: "g3", name: "x".repeat(80), target: 20, by: "soon" },
+      ],
+      reviews: { "2026-11-23": "Sleep earlier", "2026-11-16": "   ", nope: "x", "2026-11-09": "y".repeat(900) },
+      stickies: [{ id: "s1", day: "2026-12-01" }, { id: "s2", day: "tomorrow" }],
+    },
+  });
+  const s = doc.state;
+  assert.deepEqual(s.spending, { "2026-11-30": { food: 12.35 } });
+  assert.deepEqual(s.goals, [{ id: "g1", name: "Laptop", target: 500, by: "2027-03-01" }, { id: "g3", name: "x".repeat(40), target: 20, by: "" }]);
+  assert.deepEqual(Object.keys(s.reviews).sort(), ["2026-11-09", "2026-11-23"]);
+  assert.equal(s.reviews["2026-11-09"].length, 500);
+  assert.equal(s.stickies[0].day, "2026-12-01");
+  assert.equal("day" in s.stickies[1], false);
+  const many = cleanDoc({ state: { habits: [], goals: Array.from({ length: 20 }, (_, i) => ({ id: `g${i}`, target: 1 })) } });
+  assert.equal(many.state.goals.length, MAX_GOALS);
+});

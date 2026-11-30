@@ -25,6 +25,7 @@ function seed() {
     spending: {},
     goals: [],
     reviews: {},
+    moneyPrefs: null,
   };
 }
 
@@ -59,6 +60,7 @@ function clean(s) {
     spending: isMap(s.spending) ? s.spending : {},
     goals: Array.isArray(s.goals) ? s.goals : [],
     reviews: isMap(s.reviews) ? s.reviews : {},
+    moneyPrefs: isMap(s.moneyPrefs) ? s.moneyPrefs : null,
   };
 }
 
@@ -170,6 +172,24 @@ function reducer(state, action) {
       else delete logs[key];
       return { ...state, spending, logs };
     }
+    // Money window: money made goes into that day's "money" log
+    case "addIncome": {
+      const amount = round2(action.amount);
+      if (!(amount > 0)) return state;
+      const log = { ...(state.logs[action.key] || {}) };
+      log.money = round2((Number.isFinite(log.money) ? log.money : 0) + amount);
+      return { ...state, logs: { ...state.logs, [action.key]: log } };
+    }
+    case "clearIncome": {
+      const logs = { ...state.logs };
+      const log = { ...(logs[action.key] || {}) };
+      delete log.money;
+      if (Object.values(log).some((v) => v != null)) logs[action.key] = log;
+      else delete logs[action.key];
+      return { ...state, logs };
+    }
+    case "setMoneyPrefs":
+      return { ...state, moneyPrefs: action.prefs };
     case "setGoals":
       return { ...state, goals: action.goals };
     case "setReview": {
@@ -221,6 +241,9 @@ export function useStore() {
     addSpend: (key, cat, amount) => dispatch({ type: "addSpend", key, cat, amount }),
     removeSpend: (key, cat) => dispatch({ type: "removeSpend", key, cat }),
     setGoals: (goals) => dispatch({ type: "setGoals", goals }),
+    addIncome: (key, amount) => dispatch({ type: "addIncome", key, amount }),
+    clearIncome: (key) => dispatch({ type: "clearIncome", key }),
+    setMoneyPrefs: (prefs) => dispatch({ type: "setMoneyPrefs", prefs }),
     setReview: (week, text) => dispatch({ type: "setReview", week, text }),
     setNoteTabs: (tabs) => dispatch({ type: "setNoteTabs", tabs }),
     cross: (key, id) => dispatch({ type: "cross", key, id }),

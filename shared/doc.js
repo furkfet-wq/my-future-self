@@ -275,6 +275,7 @@ export function cleanDoc(doc) {
       spending: cleanSpending(s.spending),
       goals: cleanGoals(s.goals),
       reviews: cleanReviews(s.reviews),
+      moneyPrefs: cleanMoneyPrefs(s.moneyPrefs),
     },
     settings,
   };
@@ -311,6 +312,27 @@ function cleanGoals(list) {
   }
   return out;
 }
+// money window settings: own category names, hidden categories, default category, monthly budgets
+// { names: { food: "Groceries" }, hidden: ["fun"], def: "food", budget: 800, budgets: { food: 250 } }
+export const CAT_NAME_MAX = 20;
+function cleanMoneyPrefs(p) {
+  const out = { names: {}, hidden: [], def: "food", budget: null, budgets: {} };
+  if (!isObj(p)) return out;
+  if (isObj(p.names))
+    for (const c of SPEND_CATS) if (typeof p.names[c] === "string" && p.names[c].trim()) out.names[c] = p.names[c].trim().slice(0, CAT_NAME_MAX);
+  if (Array.isArray(p.hidden)) out.hidden = SPEND_CATS.filter((c) => p.hidden.includes(c));
+  if (out.hidden.length === SPEND_CATS.length) out.hidden = []; // at least one category always shows
+  if (SPEND_CATS.includes(p.def) && !out.hidden.includes(p.def)) out.def = p.def;
+  else out.def = SPEND_CATS.find((c) => !out.hidden.includes(c));
+  out.budget = money2(p.budget);
+  if (isObj(p.budgets))
+    for (const c of SPEND_CATS) {
+      const v = money2(p.budgets[c]);
+      if (v != null) out.budgets[c] = v;
+    }
+  return out;
+}
+
 // weekly review: { "<Monday YYYY-MM-DD>": "what I will do better" }
 export const REVIEW_MAX = 500;
 function cleanReviews(map) {

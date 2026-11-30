@@ -601,15 +601,19 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           onOpenToday={() => goToDay(dateKey(new Date()), true)}
           onOpenCalendar={(k) => setCalendarAt(k)}
           muslim={muslim}
-          corner={<GearButton onClick={() => setSettingsOpen(true)} />}
+          corner={
+            <div className="tp-corner">
+              <GearButton onClick={() => setSettingsOpen(true)} />
+              <MoneyButton onClick={() => setMoneyOpen(true)} />
+              <ReviewButton onClick={() => setReviewOpen(true)} />
+            </div>
+          }
           tools={
             <>
               <ClockButton onClick={() => setClockOpen(true)} />
               <NotepadButton onClick={() => setNotepadOpen((o) => !o)} />
               <CalculatorButton onClick={() => setCalcOpen((o) => !o)} />
               <CalendarButton onClick={() => setCalendarAt("")} />
-              <MoneyButton onClick={() => setMoneyOpen(true)} />
-              <ReviewButton onClick={() => setReviewOpen(true)} />
               <StickyButton
                 disabled={stickies.length >= MAX_STICKIES}
                 onClick={() => {

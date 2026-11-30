@@ -590,32 +590,83 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .pp-btn:hover:not(:disabled) { background: var(--fg); color: var(--bg); translate: 0 -2px; }
 .pp-note { margin: 12px 0 0; font-size: 11px; color: var(--dim); }
 
-/* ---------- Weekly review (Sundays, or any day from its button) ---------- */
+/* ---------- Weekly review (Sundays on the page, or any day from its button) ---------- */
 .wr-btn .wr-line { stroke-dasharray: 14; stroke-dashoffset: 0; }
 .wr-btn:hover .wr-line { animation: wr-draw 0.9s ease-out; }
 .wr-btn:hover svg { animation: wr-tilt 0.9s var(--rise); }
 @keyframes wr-draw { from { stroke-dashoffset: 14; } }
 @keyframes wr-tilt { 40% { rotate: -8deg; translate: 0 -1px; } }
 @media (prefers-reduced-motion: reduce) { .wr-btn:hover .wr-line, .wr-btn:hover svg { animation: none; } }
-.wr-win { width: min(980px, 100%); }
+/* window: 40% bigger than before (980 -> 1372 px), scrolls inside when the screen is short */
+.wr-win { width: min(1372px, 100%); overflow: auto; }
 .wr-win .card { border: none; margin: 0; box-shadow: none; }
-.wr h2 { position: relative; }
-.wr-close { margin-left: auto; }
-.wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.wr-stats > div { border: var(--stroke) solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; align-content: start;
+.wr { display: flex; flex-direction: column; gap: 22px; padding: 28px 32px 30px; }
+.wr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.wr-head h2 { margin: 0; font-size: 36px; font-weight: 900; font-stretch: 120%; letter-spacing: -0.02em; }
+.wr-sub { margin: 4px 0 0; color: var(--dim); font-size: 16px; }
+.wr-nav { display: flex; align-items: center; gap: 8px; }
+.wr-nav .np-icon { width: 44px; height: 44px; font-size: 24px; }
+.wr-nav .cal-small { padding: 9px 16px; font-size: 14px; }
+
+/* day by day: a ring per day */
+.wr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.wr-day { border: var(--stroke) solid var(--line); border-radius: 20px; padding: 14px 8px 12px; display: grid; justify-items: center; gap: 4px;
+  transition: border-color 0.25s, translate 0.6s var(--rise); animation: cal-in 0.5s var(--rise) both; }
+.wr-day:hover { border-color: var(--fg); translate: 0 -3px; }
+.wr-day > span { font-size: 15px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.wr-day > small { font-size: 13px; color: var(--dim); }
+.wr-day > em { font-style: normal; font-size: 13px; color: var(--dim); }
+.wr-day.today { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.wr-day.best .wr-ring b::after { content: " ★"; font-size: 11px; }
+.wr-day.future { opacity: 0.35; }
+.wr-ring { --p: 0; width: 78px; height: 78px; margin: 6px 0; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--fg) calc(var(--p) * 1%), var(--line) 0); }
+.wr-ring b { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); font-size: 17px; font-weight: 900; }
+
+/* numbers */
+.wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.wr-stats > div { border: var(--stroke) solid var(--line); border-radius: 20px; padding: 17px 20px; display: grid; gap: 6px; align-content: start;
   transition: border-color 0.2s, translate 0.5s var(--rise); }
-.wr-stats > div:hover { border-color: var(--fg); translate: 0 -2px; }
-.wr-stats span { font-size: 12px; color: var(--dim); }
-.wr-stats b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.wr-big b { font-size: 30px; font-weight: 900; font-stretch: 112%; line-height: 1.05; }
-.wr-big em { font-style: normal; font-size: 12px; color: var(--dim); }
-.wr-big em.up { color: var(--fg); font-weight: 700; }
-.wr-last { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
+.wr-stats > div:hover { border-color: var(--fg); translate: 0 -3px; }
+.wr-stats span { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.wr-stats b { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.wr-stats em { font-style: normal; font-size: 13.5px; color: var(--dim); }
+.wr-stats em.up { color: var(--fg); font-weight: 700; }
+.wr-stats em.down { color: #ff6a6a; }
+.wr-big b { font-size: 46px; font-stretch: 115%; line-height: 1; }
+
+/* each habit / prayer */
+.wr-lists { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.wr-lists.one { grid-template-columns: 1fr; }
+.wr-list { border: var(--stroke) solid var(--line); border-radius: 20px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+.wr-list h3 { margin: 0 0 4px; font-size: 20px; font-weight: 900; }
+.wr-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 46px 46px; align-items: center; gap: 12px; font-size: 16px; }
+.wr-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wr-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.wr-row small { font-size: 12.5px; color: var(--dim); }
+.wr-meter { height: 12px; border-radius: 999px; border: var(--stroke) solid var(--fg); overflow: hidden; }
+.wr-meter i { display: block; height: 100%; background: var(--fg); border-radius: 999px; animation: mn-fill 0.9s var(--rise) both; }
+
+.wr-last { margin: 0; color: var(--dim); font-size: 15px; }
 .wr-last i { color: var(--fg); }
-.wr-note { display: grid; gap: 6px; margin-top: 12px; }
-.wr-note span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-.wr-note textarea { background: var(--bg); color: var(--fg); border: var(--stroke) solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical; }
+.wr-note { display: grid; gap: 8px; }
+.wr-note span { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.wr-note textarea { background: var(--bg); color: var(--fg); border: var(--stroke) solid var(--line); border-radius: 16px; padding: 14px 16px; font: inherit; font-size: 17px; resize: vertical; }
 .wr-note textarea:focus { outline: none; border-color: var(--fg); }
+.wr-note small { justify-self: end; font-size: 12px; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { .wr-day, .wr-meter i { animation: none; } }
+@media (max-width: 860px) {
+  .wr { padding: 20px 16px; }
+  .wr-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wr-lists { grid-template-columns: 1fr; }
+  .wr-head h2 { font-size: 28px; }
+}
+
+/* Today card: settings gear with money and weekly review under it, in the top-right corner */
+.tp-corner { position: absolute; top: 14px; right: 16px; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tp-corner .gear { position: static; }
+.tp:has(.tp-corner) { padding-right: 80px; }
+@media (max-width: 960px) { .tp:has(.tp-corner) { padding-right: 70px; } }
 
 /* Settings: backup row */
 .st-backup-btns { flex: none; display: flex; gap: 6px; }

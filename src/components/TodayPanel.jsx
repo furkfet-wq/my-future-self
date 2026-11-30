@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { dateKey, daysInMonth } from "../lib/dates.js";
 import { MAIN } from "../lib/prayer.js";
-import { dayStats, streak, isoWeek, dayOfYear, fmtMoney, fmtMins } from "../lib/week.js";
+import { dayStats, streak, isoWeek, dayOfYear, fmtMoney, fmtMins, weekOf } from "../lib/week.js";
 import { dayReminders } from "../lib/reminders.js";
 
 function useNow() {
@@ -30,6 +30,19 @@ export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar
   const yearDays = new Date(now.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
   const leftInMonth = daysInMonth(now.getFullYear(), now.getMonth()) - now.getDate();
   const todayRem = useMemo(() => dayReminders(state.reminders, key), [state.reminders, key]);
+  // this week so far (Monday up to today): every habit tick against every habit there was to do
+  const week = useMemo(() => {
+    let done = 0;
+    let total = 0;
+    for (const d of weekOf(key)) {
+      const k = dateKey(d);
+      if (k > key) break;
+      const ds = dayStats(state, k);
+      done += ds.done;
+      total += ds.total;
+    }
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }, [state, key]);
 
   return (
     <section className="tp" aria-label="Today">
@@ -83,6 +96,20 @@ export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar
               <i style={{ width: `${salahPct}%` }} />
             </div>
             <div className="tp-pct">{salahPct}%</div>
+          </>
+        )}
+        {!muslim && (
+          <>
+            <div className="tp-row tp-row-2">
+              <span>This week</span>
+              <b>
+                {week.done}/{week.total}
+              </b>
+            </div>
+            <div className="tp-bar">
+              <i style={{ width: `${week.pct}%` }} />
+            </div>
+            <div className="tp-pct">{week.pct}%</div>
           </>
         )}
         <button className="tp-go" onClick={onOpenToday}>

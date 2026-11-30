@@ -74,6 +74,15 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .card:hover { translate: 0 -6px; box-shadow: 0 26px 60px -28px rgba(255, 255, 255, 0.28); }
 .card h2 { margin: 0 0 14px; font-size: 20px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .card h2 small { font-size: 13px; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: var(--dim); }
+/* Habits card: emoji key (done / working on it / not done) as small pills, then how to use the boxes */
+.hg-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.hg-key { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 8px; border-radius: 999px;
+  border: var(--stroke) solid var(--line); color: var(--fg); font-weight: 700; font-size: 12.5px; line-height: 1.4;
+  transition: border-color 0.2s, translate 0.5s var(--rise); }
+.hg-key:hover { border-color: var(--fg); translate: 0 -2px; }
+.hg-key > span { font-size: 14px; line-height: 1; }
+.hg-key-box { width: 13px; height: 13px; border-radius: 3px; background: var(--fg); } /* the grid's white box (Windows draws ⬜ lavender) */
+.hg-legend-how { margin-left: 4px; font-size: 12.5px; }
 
 .charts { display: grid; grid-template-columns: repeat(12, 1fr); gap: 22px; align-items: start; }
 .c-donut { grid-column: span 4; }
@@ -476,10 +485,15 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .hg-compact .tick { stroke-width: 4; }
 @keyframes tick-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .tick { animation: none; } }
-/* right-click X on a habit box: means nothing (not done, not missed). The box stays white, a black X is drawn in. */
-.cross { width: 70%; height: 70%; fill: none; stroke: #000; stroke-width: 3.4; stroke-linecap: round;
-  stroke-dasharray: 15; stroke-dashoffset: 0; animation: tick-draw 0.3s ease-out both; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .cross { animation: none; } }
+/* right-click clock on a habit box: "working on it" (not done, not missed). The box stays white, a black clock
+   draws its face in and its hands swing into place. */
+.cross { width: 80%; height: 80%; fill: none; stroke: #000; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cross circle { stroke-dasharray: 54; stroke-dashoffset: 0; animation: clock-face 0.4s ease-out both; }
+.cross-hands { transform-origin: 12px 12px; animation: clock-hands 0.55s var(--rise) both; }
+.hg-compact .cross { stroke-width: 3; }
+@keyframes clock-face { from { stroke-dashoffset: 54; } }
+@keyframes clock-hands { from { rotate: -200deg; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cross circle, .cross-hands { animation: none; } }
 .hx-streaks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 /* today's date in the habit and salah grids: yellow highlight (wins over the white "selected" look) */

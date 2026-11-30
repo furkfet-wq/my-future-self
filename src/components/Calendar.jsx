@@ -79,7 +79,9 @@ export function Calendar({ reminders, onReminders, onClose, startKey, alarmCount
   const [fresh, setFresh] = useState(null); // id of the reminder just added (its name box gets the cursor)
   const box = useRef(null);
   const view = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+  // always 6 week rows (the most a month can need, like November 2026), so the calendar keeps one size for every month
   const weeks = weeksOfMonth(view.getFullYear(), view.getMonth());
+  while (weeks.length < 6) weeks.push(Array(7).fill(null));
 
   const full = countAll(reminders) >= MAX_REMINDERS;
   const ringing = ringingCount(alarmCount ? Array(alarmCount) : [], reminders); // clock alarms + timed reminders

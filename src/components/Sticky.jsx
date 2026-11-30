@@ -2,20 +2,30 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { STICKY_COLOURS, MAX_STICKIES, STICKY_MAX_CHARS } from "../../shared/doc.js";
+import { TextStyle, Color } from "@tiptap/extension-text-style";
+import Highlight from "@tiptap/extension-highlight";
+import { ColourMenu } from "./ColourMenu.jsx";
+import { STICKY_COLOURS, MAX_STICKIES, STICKY_MAX_CHARS, NOTE_HIGHLIGHTS } from "../../shared/doc.js";
 import { letterLimit } from "../lib/letterLimit.js";
 import "./sticky.css";
 
 // Sticky notes, like Windows Sticky Notes: little papers you put anywhere on the page. They stay where you
 // leave them (page position, so they scroll with the page) and are saved with the account.
 // Kept: new note (+), 7 colours and delete (⋯), close (×), bold / italic / underline / strikethrough / bullets,
-// drag by the top bar, resize from the corner. Left out: notes list, images, search, sign-in sync screens.
+// text colour + highlight (like the notepad), drag by the top bar, resize from any edge or corner. Left out: notes list, images, search, sign-in sync screens.
 
 const COLOUR_NAMES = { yellow: "Yellow", green: "Green", pink: "Pink", purple: "Purple", blue: "Blue", gray: "Grey", charcoal: "Charcoal" };
 const W = 300;
 const H = 300;
 const MIN_W = 200;
 const MIN_H = 150;
+const MAX_SIZE = 900;
+// text colours that read well on the light papers (the first = the note's normal ink)
+const TEXT_COLOURS = ["", "#c42b1c", "#ca5010", "#986f0b", "#107c10", "#0078d4", "#5c2d91", "#b4009e"];
+const TEXT_NAMES = ["Normal", "Red", "Orange", "Gold", "Green", "Blue", "Purple", "Pink"];
+const HIGHLIGHT_NAMES = ["Yellow", "Green", "Blue", "Pink", "Orange", "White"];
+const MENU_W = 300; // colour menu size (see notepad.css .colm)
+const MENU_H = 450;
 const SAVE_TEXT_MS = 600; // text is handed to the app 0.6 s after the last key (the app then saves online 2 s later)
 const newId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const pageWidth = () => Math.max(document.documentElement.scrollWidth, innerWidth);
@@ -64,6 +74,8 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState(false);
   const [msg, setMsg] = useState("");
+  const [pal, setPal] = useState(false); // the colour panel above the format bar
+  const [more, setMore] = useState(null); // open colour menu: { kind: "color" | "highlight", pos }
   const [, force] = useState(0);
   const timer = useRef(null);
   const lastSent = useRef(JSON.stringify(note.doc));
@@ -81,6 +93,9 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
         horizontalRule: false,
         link: false,
       }),
+      TextStyle,
+      Color,
+      Highlight.configure({ multicolor: true }),
       letterLimit(STICKY_MAX_CHARS, () => setMsg(`A note can have up to ${STICKY_MAX_CHARS.toLocaleString("en-GB")} letters.`)),
     ],
     content: note.doc,
@@ -119,7 +134,7 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
     }
   }, [note.doc, editor]);
 
-  // drag the top bar to move, the corner to resize; saved once, when you let go
+  // drag the top bar to move; drag any edge or corner to resize ("n", "se", "w", ... = which sides move); saved once, when you let go
   function drag(e, mode) {
     if (e.button !== 0 || e.target.closest("button")) return;
     e.preventDefault();
@@ -129,10 +144,27 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
     const move = (ev) => {
       const dx = ev.pageX - start.px;
       const dy = ev.pageY - start.py;
-      cur =
-        mode === "move"
-          ? { ...start, x: Math.max(0, Math.min(start.x + dx, pageWidth() - start.w)), y: Math.max(0, start.y + dy) }
-          : { ...start, w: Math.max(MIN_W, Math.min(900, start.w + dx)), h: Math.max(MIN_H, Math.min(900, start.h + dy)) };
+      if (mode === "move") {
+        cur = { ...start, x: Math.max(0, Math.min(start.x + dx, pageWidth() - start.w)), y: Math.max(0, start.y + dy) };
+        return setBox(cur);
+      }
+      let { x, y, w, h } = start;
+      if (mode.includes("e")) w = Math.max(MIN_W, Math.min(MAX_SIZE, start.w + dx));
+      if (mode.includes("s")) h = Math.max(MIN_H, Math.min(MAX_SIZE, start.h + dy));
+      // left / top edges: the opposite side stays put, so stop at the minimum / largest size and at the page edge
+      if (mode.includes("w")) {
+        const right = start.x + start.w;
+        const nx = Math.max(0, right - MAX_SIZE, Math.min(start.x + dx, right - MIN_W));
+        w = right - nx;
+        x = nx;
+      }
+      if (mode.includes("n")) {
+        const bottom = start.y + start.h;
+        const ny = Math.max(0, bottom - MAX_SIZE, Math.min(start.y + dy, bottom - MIN_H));
+        h = bottom - ny;
+        y = ny;
+      }
+      cur = { ...start, x, y, w, h };
       setBox(cur);
     };
     const up = () => {
@@ -144,6 +176,19 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
   }
+
+  // the colour menu (any colour) opens above the colour panel's rainbow button, always on screen
+  const openMore = (kind, btn) => {
+    if (more?.kind === kind) return setMore(null);
+    const r = btn.getBoundingClientRect();
+    const x = Math.max(8, Math.min(r.left - 140, innerWidth - MENU_W - 8));
+    const y = r.top - MENU_H - 8 < 8 ? Math.max(8, Math.min(r.bottom + 8, innerHeight - MENU_H - 8)) : r.top - MENU_H - 8;
+    setMore({ kind, pos: { x, y } });
+  };
+  const ink = editor?.getAttributes("textStyle").color || "";
+  const hl = editor?.getAttributes("highlight").color || "";
+  const setInk = (c) => (c ? editor.chain().focus().setColor(c).run() : editor.chain().focus().unsetColor().run());
+  const setHl = (c) => (c ? editor.chain().focus().setHighlight({ color: c }).run() : editor.chain().focus().unsetHighlight().run());
 
   const b = box || note;
   const empty = !editor || editor.isEmpty;
@@ -219,9 +264,81 @@ function StickyNote({ note, z, fresh, canAdd, onFront, onChange, onAdd, onDelete
           {fmt("underline", "Underline", <u>U</u>, (c) => c.toggleUnderline())}
           {fmt("strike", "Strikethrough", <s>ab</s>, (c) => c.toggleStrike())}
           {fmt("bulletList", "Bullet list", <Icon d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" />, (c) => c.toggleBulletList())}
+          <button
+            className={`stk-fmt stk-colour-btn${pal ? " on" : ""}`}
+            style={{ "--ink-now": ink || "var(--ink)", "--hl-now": hl || "transparent" }}
+            onClick={() => (setPal((p) => !p), setMore(null))}
+            aria-label="Text colour and highlight"
+            title="Text colour and highlight"
+            aria-expanded={pal}
+          >
+            <span className="stk-a">A</span>
+          </button>
         </div>
       )}
-      <div className="stk-resize" onPointerDown={(e) => drag(e, "resize")} aria-hidden="true" />
+
+      {editor && pal && (
+        <div className="stk-pal" role="group" aria-label="Text colour and highlight">
+          <span className="stk-pal-lbl">Text colour</span>
+          <div className="stk-pal-row">
+            {TEXT_COLOURS.map((c, i) => (
+              <button
+                key={c || "normal"}
+                className={`stk-sw${c ? "" : " stk-sw-ink"}${ink === c ? " on" : ""}`}
+                style={c ? { background: c } : undefined}
+                onClick={() => setInk(c)}
+                aria-label={`Text colour ${TEXT_NAMES[i]}`}
+                title={TEXT_NAMES[i]}
+              />
+            ))}
+            <button
+              className={`stk-sw stk-sw-rainbow${ink && !TEXT_COLOURS.includes(ink) ? " on" : ""}`}
+              style={ink && !TEXT_COLOURS.includes(ink) ? { "--c": ink } : undefined}
+              onClick={(e) => openMore("color", e.currentTarget)}
+              aria-label="Text colour: more colours"
+              aria-expanded={more?.kind === "color"}
+              title="More colours"
+            />
+          </div>
+          <span className="stk-pal-lbl">Highlight</span>
+          <div className="stk-pal-row">
+            <button className={`stk-sw stk-sw-hl stk-sw-none${hl ? "" : " on"}`} onClick={() => setHl("")} aria-label="No highlight" title="No highlight" />
+            {NOTE_HIGHLIGHTS.map((c, i) => (
+              <button key={c} className={`stk-sw stk-sw-hl${hl === c ? " on" : ""}`} style={{ background: c }} onClick={() => setHl(c)} aria-label={`Highlight ${HIGHLIGHT_NAMES[i]}`} title={HIGHLIGHT_NAMES[i]} />
+            ))}
+            <button
+              className={`stk-sw stk-sw-hl stk-sw-rainbow${hl && !NOTE_HIGHLIGHTS.includes(hl) ? " on" : ""}`}
+              style={hl && !NOTE_HIGHLIGHTS.includes(hl) ? { "--c": hl } : undefined}
+              onClick={(e) => openMore("highlight", e.currentTarget)}
+              aria-label="Highlight: more colours"
+              aria-expanded={more?.kind === "highlight"}
+              title="More colours"
+            />
+          </div>
+        </div>
+      )}
+      {more &&
+        editor &&
+        createPortal(
+          <ColourMenu
+            key={more.kind}
+            title={more.kind === "color" ? "Text colour" : "Highlight colour"}
+            start={more.kind === "color" ? ink || "#1b1b1b" : hl || "#ffd84c"}
+            pos={more.pos}
+            onClose={() => setMore(null)}
+            onPick={(c) => {
+              if (more.kind === "color") setInk(c);
+              else setHl(c);
+              setMore(null);
+            }}
+          />,
+          document.body
+        )}
+
+      <div className="stk-resize" onPointerDown={(e) => drag(e, "se")} aria-hidden="true" />
+      {["n", "s", "e", "w", "ne", "nw", "sw"].map((d) => (
+        <div key={d} className={`stk-edge stk-edge-${d}`} onPointerDown={(e) => drag(e, d)} aria-hidden="true" />
+      ))}
     </div>
   );
 }

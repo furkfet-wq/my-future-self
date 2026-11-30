@@ -584,7 +584,14 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           onStartBalance={actions.setStartBalance}
         />
 
-        <Card id="habits" title="Habits" note="Click a box: black means done, white means not done. Past days can be edited too." className="card-grid">
+        <Card id="habits" title="Habits" note={
+          <span className="hg-legend">
+            <span className="hg-key"><span aria-hidden="true">✅</span> Done</span>
+            <span className="hg-key"><span aria-hidden="true">🕒</span> Working on it</span>
+            <span className="hg-key"><i className="hg-key-box" aria-hidden="true" /> Not done</span>
+            <span className="hg-legend-how">Click = done · Right-click = 🕒 · Past days can be changed too</span>
+          </span>
+        } className="card-grid">
           <HabitGrid
             state={state}
             year={year}

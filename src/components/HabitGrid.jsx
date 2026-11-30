@@ -85,7 +85,7 @@ export default function HabitGrid({
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) pop(e);
   }
 
-  // right-click a habit box: X on / off. An X means nothing (not done, not missed); stats ignore it.
+  // right-click a habit box: clock on / off. The clock means "working on it" (not done, not missed); stats ignore it.
   function cross(e, key, id) {
     e.preventDefault();
     sfx.undone();
@@ -317,10 +317,16 @@ function HabitRow({ r, h, info, editable, weeks, month0, checks, crosses, select
                 onClick={(e) => onToggle(e, key, h.id)}
                 onContextMenu={onCross ? (e) => onCross(e, key, h.id) : undefined}                role="checkbox"
                 aria-checked={done}
-                aria-label={`${h.name} on ${d.toDateString()}`}
+                aria-label={`${h.name} on ${d.toDateString()}${crossed ? ", working on it" : ""}`}
+                title={onCross ? (done ? "Done" : crossed ? "Working on it" : "Not done (right-click: working on it)") : undefined}
               >
                 {done && <svg className="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-                {crossed && <svg className="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>}
+                {crossed && (
+                  <svg className="cross" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8.5" />
+                    <path className="cross-hands" d="M12 7.5V12l3 2" />
+                  </svg>
+                )}
               </button>
             </div>
           );

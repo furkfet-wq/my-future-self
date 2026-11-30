@@ -24,16 +24,25 @@ export function CalculatorButton({ onClick }) {
   );
 }
 
+// default size = the calculator's old fixed size; it can be made bigger or smaller (keys and numbers grow with it)
+const H = 486;
+const MIN_W = 240;
+const MIN_H = 380;
 function loadPos() {
   try {
     const v = JSON.parse(localStorage.getItem(WIN_KEY) || "null");
-    if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) return fit(v);
+    if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) return fit({ w: W, h: H, ...v });
   } catch {
     /* ignore */
   }
-  return fit({ x: innerWidth - W - 40, y: 90 });
+  return fit({ x: innerWidth - W - 40, y: 90, w: W, h: H });
 }
-const fit = (v) => ({ x: Math.max(0, Math.min(v.x, innerWidth - W)), y: Math.max(0, Math.min(v.y, innerHeight - 120)) });
+// keep the window on screen and at least the minimum size (older saves have no size: they get the default)
+function fit(v) {
+  const w = Math.max(MIN_W, Math.min(Number.isFinite(v.w) ? v.w : W, innerWidth));
+  const h = Math.max(MIN_H, Math.min(Number.isFinite(v.h) ? v.h : H, innerHeight));
+  return { w, h, x: Math.max(0, Math.min(v.x, innerWidth - w)), y: Math.max(0, Math.min(v.y, innerHeight - h)) };
+}
 
 const KEYS = [
   ["C", "⌫", "%", "÷"],
@@ -45,7 +54,7 @@ const KEYS = [
 const LABELS = { C: "Clear", "⌫": "Delete last", "%": "Percent", "÷": "Divide", "×": "Times", "−": "Minus", "+": "Plus", "±": "Plus or minus", "=": "Equals", ".": "Point" };
 const FROM_KEYBOARD = { "*": "×", x: "×", X: "×", "/": "÷", "-": "−", "+": "+", Enter: "=", "=": "=", Backspace: "⌫", Delete: "C", ",": ".", ".": ".", "%": "%" };
 
-/* The calculator window: small, black, drag the top bar to move. Works with the keyboard too. */
+/* The calculator window: small, black, drag the top bar to move, any edge or corner to resize. Works with the keyboard too. */
 export function Calculator({ onClose }) {
   const [pos, setPosState] = useState(loadPos);
   const [s, setS] = useState({ expr: "", done: false, prev: "", err: "" });
@@ -90,11 +99,31 @@ export function Calculator({ onClose }) {
     return () => removeEventListener("resize", onResize);
   }, []);
 
-  function drag(e) {
+  // drag the title bar to move; drag any edge or corner to resize ("n", "se", "w", ... = which sides move)
+  function drag(e, mode) {
     if (e.button !== 0) return;
     e.preventDefault();
-    const start = { px: e.clientX, py: e.clientY, ...pos };
-    const move = (ev) => setPos({ x: start.x + ev.clientX - start.px, y: start.y + ev.clientY - start.py });
+    const start = { ...pos, px: e.clientX, py: e.clientY };
+    const move = (ev) => {
+      const dx = ev.clientX - start.px;
+      const dy = ev.clientY - start.py;
+      if (mode === "move") return setPos({ ...start, x: start.x + dx, y: start.y + dy });
+      let { x, y, w, h } = start;
+      if (mode.includes("e")) w = Math.min(start.w + dx, innerWidth - start.x);
+      if (mode.includes("s")) h = Math.min(start.h + dy, innerHeight - start.y);
+      // left / top edges: the opposite side stays put, so stop at the minimum size and at the screen edge
+      if (mode.includes("w")) {
+        const nx = Math.max(0, Math.min(start.x + dx, start.x + start.w - MIN_W));
+        w = start.w + start.x - nx;
+        x = nx;
+      }
+      if (mode.includes("n")) {
+        const ny = Math.max(0, Math.min(start.y + dy, start.y + start.h - MIN_H));
+        h = start.h + start.y - ny;
+        y = ny;
+      }
+      setPos({ x, y, w, h });
+    };
     const up = () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
@@ -116,8 +145,8 @@ export function Calculator({ onClose }) {
   }
 
   return (
-    <div className="calc" style={{ left: pos.x, top: pos.y, width: W }} role="dialog" aria-modal="false" aria-label="Calculator" ref={root}>
-      <div className="calc-bar" onPointerDown={(e) => !e.target.closest("button") && drag(e)}>
+    <div className="calc" style={{ left: pos.x, top: pos.y, width: pos.w, height: pos.h }} role="dialog" aria-modal="false" aria-label="Calculator" ref={root}>
+      <div className="calc-bar" onPointerDown={(e) => !e.target.closest("button") && drag(e, "move")}>
         <b>Calculator</b>
         <button className="np-icon calc-copy" onClick={copy} aria-label="Copy the number" title="Copy the number">
           {copied ? "✓" : (
@@ -150,6 +179,10 @@ export function Calculator({ onClose }) {
           </button>
         ))}
       </div>
+      <div className="np-resize" onPointerDown={(e) => drag(e, "se")} aria-hidden="true" title="Drag to resize" />
+      {["n", "s", "e", "w", "ne", "nw", "sw"].map((d) => (
+        <div key={d} className={`np-edge np-edge-${d}`} onPointerDown={(e) => drag(e, d)} aria-hidden="true" />
+      ))}
     </div>
   );
 }

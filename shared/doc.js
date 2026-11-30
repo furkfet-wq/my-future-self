@@ -143,7 +143,7 @@ export function cleanReminders(days, ringRoom = MAX_ALARMS) {
 }
 
 // Sticky notes on the page: [{ id, x, y, w, h, color, doc }] (x / y in page pixels, doc = rich text).
-// Text: paragraphs and bullet lists; bold, italic, underline, strikethrough. Nothing else is kept.
+// Text: paragraphs and bullet lists; bold, italic, underline, strikethrough, text colour, highlight. Nothing else is kept.
 export const STICKY_COLOURS = ["yellow", "green", "pink", "purple", "blue", "gray", "charcoal"];
 export const MAX_STICKIES = 50;
 export const STICKY_MAX_CHARS = 5000;
@@ -155,7 +155,19 @@ function cleanStickyInline(node, room) {
   const text = node.text.slice(0, room.left);
   room.left -= text.length;
   const seen = new Set();
-  const marks = (Array.isArray(node.marks) ? node.marks : []).filter((m) => isObj(m) && STICKY_MARKS.includes(m.type) && !seen.has(m.type) && seen.add(m.type)).map((m) => ({ type: m.type }));
+  const marks = [];
+  for (const m of Array.isArray(node.marks) ? node.marks : []) {
+    if (!isObj(m) || seen.has(m.type)) continue;
+    let mark = null;
+    if (STICKY_MARKS.includes(m.type)) mark = { type: m.type };
+    // text colour and highlight: a toolbar colour or exactly "#rrggbb" (see okColour), nothing else
+    else if (m.type === "textStyle" && isObj(m.attrs) && okColour([], m.attrs.color)) mark = { type: "textStyle", attrs: { color: m.attrs.color } };
+    else if (m.type === "highlight" && okColour(NOTE_HIGHLIGHTS, m.attrs?.color)) mark = { type: "highlight", attrs: { color: m.attrs.color } };
+    if (mark) {
+      seen.add(m.type);
+      marks.push(mark);
+    }
+  }
   return marks.length ? { type: "text", text, marks } : { type: "text", text };
 }
 function cleanStickyPara(block, room) {

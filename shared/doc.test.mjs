@@ -183,6 +183,16 @@ test("sticky notes are cleaned", async () => {
   assert.deepEqual(cleanStickies([{ id: "a" }, { id: "a" }, "junk"]).length, 1);
 });
 
+test("sticky notes keep text colour and highlight, only as #rrggbb", async () => {
+  const { cleanStickies } = await import("./doc.js");
+  const text = (marks) => ({ id: "c", doc: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hi", marks }] }] } });
+  const marksOf = (n) => n.doc.content[0].content[0].marks;
+  const [ok] = cleanStickies([text([{ type: "textStyle", attrs: { color: "#c42b1c", fontSize: "99px" } }, { type: "highlight", attrs: { color: "#ffd84c" } }])]);
+  assert.deepEqual(marksOf(ok), [{ type: "textStyle", attrs: { color: "#c42b1c" } }, { type: "highlight", attrs: { color: "#ffd84c" } }]);
+  const [bad] = cleanStickies([text([{ type: "textStyle", attrs: { color: "red;background:url(x)" } }, { type: "highlight", attrs: { color: "#FFF" } }, { type: "bold" }])]);
+  assert.deepEqual(marksOf(bad), [{ type: "bold" }]);
+});
+
 test("notepad tabs: at most 25, 100,000 letters for all tabs together", async () => {
   const { cleanNoteTabs, noteLetters, MAX_NOTE_TABS, NOTE_MAX_CHARS } = await import("./doc.js");
   const doc = (n, ch = "a") => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: ch.repeat(n) }] }] });

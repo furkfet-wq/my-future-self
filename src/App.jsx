@@ -429,6 +429,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           }}
         />
       )}
+      {ready && <GearButton onClick={() => setSettingsOpen(true)} /> /* top-right of the page; a second gear sits in the Today card */}
       {ready && (
         <Account
           user={user}

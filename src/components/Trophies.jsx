@@ -45,6 +45,22 @@ export function TrophyButton({ onClick, count }) {
   );
 }
 
+/* Subscription button (Today card corner, under the trophies): a crown that lifts on hover. It does nothing yet:
+   kept for a future "manage subscription" screen. */
+export function SubscriptionButton() {
+  return (
+    <button className="tool-btn sub-btn" aria-label="Subscription, coming soon" title="Subscription · coming soon">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <g className="sub-crown">
+          <path d="M4 17.5 3 8l5 4 4-6.5 4 6.5 5-4-1 9.5z" />
+          <path d="M4.5 20h15" />
+        </g>
+        <circle className="sub-gem" cx="12" cy="13.5" r="1.1" />
+      </svg>
+    </button>
+  );
+}
+
 /* Pop-up when a trophy is earned: drops in, the medal spins in, confetti bursts, a shine runs across, then it
    leaves by itself after 6 s (or on click). `item` = { kind: "one", t } or { kind: "many", n }. */
 export function TrophyToast({ item, onDone, onOpen }) {
@@ -64,7 +80,7 @@ export function TrophyToast({ item, onDone, onOpen }) {
         <Medal icon={one ? item.t.icon : "🏆"} size={78} tier={one ? item.t.tier : 3} />
         <div className="tr-toast-text">
           <span>{one ? `${item.t.tierName} trophy unlocked` : "Trophies unlocked"}</span>
-          <b>{one ? item.t.name : `You already earned ${item.n} trophies!`}</b>
+          <b>{one ? item.t.name : item.first ? `You already earned ${item.n} trophies!` : `${item.n} new trophies!`}</b>
           <small>{one ? item.t.desc : "Open the trophy shelf to see them all."}</small>
           <button
             className="tr-see"

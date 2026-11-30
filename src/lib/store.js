@@ -190,8 +190,8 @@ function reducer(state, action) {
       else delete logs[action.key];
       return { ...state, logs };
     }
-    case "addTrophies": // earned once, never taken away
-      return { ...state, trophies: { ...action.won, ...(state.trophies || {}) } };
+    case "setTrophies": // the app adds newly earned ones; earned ones are never taken away
+      return { ...state, trophies: action.trophies };
     case "setMoneyPrefs":
       return { ...state, moneyPrefs: action.prefs };
     case "setGoals":
@@ -248,7 +248,7 @@ export function useStore() {
     addIncome: (key, amount) => dispatch({ type: "addIncome", key, amount }),
     clearIncome: (key) => dispatch({ type: "clearIncome", key }),
     setMoneyPrefs: (prefs) => dispatch({ type: "setMoneyPrefs", prefs }),
-    addTrophies: (won) => dispatch({ type: "addTrophies", won }),
+    setTrophies: (trophies) => dispatch({ type: "setTrophies", trophies }),
     setReview: (week, text) => dispatch({ type: "setReview", week, text }),
     setNoteTabs: (tabs) => dispatch({ type: "setNoteTabs", tabs }),
     cross: (key, id) => dispatch({ type: "cross", key, id }),

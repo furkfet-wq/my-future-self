@@ -37,7 +37,7 @@ import { Calendar, CalendarButton } from "./components/Calendar.jsx";
 import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
 import { Money, MoneyButton } from "./components/Money.jsx";
 import WeeklyReview, { ReviewButton, WeeklyReviewWindow } from "./components/WeeklyReview.jsx";
-import { TrophyButton, TrophyToast, TrophyShelf } from "./components/Trophies.jsx";
+import { TrophyButton, TrophyToast, TrophyShelf, SubscriptionButton } from "./components/Trophies.jsx";
 import { allTrophies, findTrophy, trophyStats, earnedNow } from "./lib/trophies.js";
 import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
 import { dueReminders } from "./lib/reminders.js";
@@ -368,15 +368,22 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   }, [state.trophies, muslim]);
   useEffect(() => {
     if (!ready) return;
-    const have = state.trophies || {};
-    const fresh = earnedNow(tStats, muslim).filter((id) => !have[id]);
-    if (!fresh.length) return;
-    const day = dateKey(new Date());
-    actions.addTrophies(Object.fromEntries(fresh.map((id) => [id, day])));
-    // the first time (no tier earned yet), earlier work earns several at once: one pop-up for all of them
     const known = new Set(allTrophies(true).map((t) => t.id));
-    if (!Object.keys(have).some((id) => known.has(id)) && fresh.length > 2) setToasts((q) => [...q, { kind: "many", n: fresh.length, key: day }]);
-    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: findTrophy(id), key: id }))]);
+    const all = state.trophies || {};
+    // keep only today's trophy ids (ids from older versions of the app are dropped)
+    const have = Object.fromEntries(Object.entries(all).filter(([id]) => known.has(id)));
+    const stale = Object.keys(all).length !== Object.keys(have).length;
+    const fresh = earnedNow(tStats, muslim).filter((id) => !have[id]);
+    if (!fresh.length) {
+      if (stale) actions.setTrophies(have);
+      return;
+    }
+    const day = dateKey(new Date());
+    actions.setTrophies({ ...have, ...Object.fromEntries(fresh.map((id) => [id, day])) });
+    // several at once (first time, a restored backup…): one pop-up for all of them instead of a long queue
+    const first = !Object.keys(have).length;
+    if (fresh.length > 3 || (first && fresh.length > 2)) setToasts((q) => [...q, { kind: "many", n: fresh.length, first, key: `many-${Date.now()}` }]);
+    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: findTrophy(id), key: `${id}-${Date.now()}` }))]);
     sfx.complete();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the numbers change
   }, [tStats, muslim, ready]);
@@ -635,6 +642,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
               <MoneyButton onClick={() => setMoneyOpen(true)} />
               <ReviewButton onClick={() => setReviewOpen(true)} />
               <TrophyButton onClick={() => setShelfOpen(true)} count={trophyCount} />
+              <SubscriptionButton />
             </div>
           }
           tools={

@@ -127,3 +127,28 @@ test("progress to the next tier", () => {
   const done = lineProgress(habits, { ticks: 99999 });
   assert.deepEqual([done.next, done.pct], [null, 100]);
 });
+
+test("every trophy id is kept by the server's save rules (and they all fit its limit)", async () => {
+  const { cleanDoc } = await import("../../shared/doc.js");
+  const all = allTrophies(true);
+  assert.ok(all.length <= 100, `${all.length} trophies, the server keeps up to 100`);
+  assert.equal(new Set(all.map((t) => t.id)).size, all.length, "ids are unique");
+  const map = Object.fromEntries(all.map((t) => [t.id, "2026-11-30"]));
+  assert.deepEqual(cleanDoc({ state: { habits: [], trophies: map } }).state.trophies, map);
+  // junk is dropped
+  assert.deepEqual(cleanDoc({ state: { habits: [], trophies: { "habits-1": "today", "<b>": "2026-11-30", "saver-1": "2026-11-30" } } }).state.trophies, { "saver-1": "2026-11-30" });
+});
+
+test("every trophy has a name, a goal text and a tier name", () => {
+  for (const t of allTrophies(true)) {
+    assert.ok(t.name && t.desc && t.tierName && t.icon, t.id);
+    assert.match(t.name, new RegExp(`· ${t.tierName}$`));
+  }
+});
+
+test("a negative balance or missing parts never crash the stats", () => {
+  const s = trophyStats({ habits: [], checks: {}, logs: {} }, -50, TODAY);
+  assert.equal(s.balance, -50);
+  assert.deepEqual(earnedNow(s, true), []);
+  assert.equal(trophyStats({ habits: [], checks: {}, logs: {} }, NaN, TODAY).balance, 0);
+});

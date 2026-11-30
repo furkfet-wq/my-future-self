@@ -634,6 +634,7 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .wr-stats em.up { color: var(--fg); font-weight: 700; }
 .wr-stats em.down { color: #ff6a6a; }
 .wr-big b { font-size: 46px; font-stretch: 115%; line-height: 1; }
+.wr-stats b.wr-name { font-size: 20px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* each habit / prayer */
 .wr-lists { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }

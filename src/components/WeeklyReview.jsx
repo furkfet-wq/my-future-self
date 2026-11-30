@@ -101,6 +101,10 @@ export default function WeeklyReview({ state, muslim, onReview, onClose }) {
   const nDays = now.days.length;
   const goodBest = now.best && now.best.pct > 0;
   const net = Math.round((now.made - now.spent) * 100) / 100;
+  // most and least done habit this week (ties: the one higher in your list)
+  const ranked = nDays ? [...now.habits].sort((a, b) => b.done - a.done) : [];
+  const topHabit = ranked.length && ranked[0].done > 0 ? ranked[0] : null;
+  const lowHabit = ranked.length > 1 && ranked[ranked.length - 1].done < ranked[0].done ? ranked.reduce((lo, h) => (h.done < lo.done ? h : lo), ranked[0]) : null;
 
   return (
     <section className={`card wr${onClose ? " wr-in-win" : ""}`} aria-label="Weekly review">
@@ -202,6 +206,20 @@ export default function WeeklyReview({ state, muslim, onReview, onClose }) {
           <span>Distracted</span>
           <b>{now.distracted ? fmtMins(now.distracted) : "–"}</b>
           <em>in total</em>
+        </div>
+        <div>
+          <span>Top habit</span>
+          <b className="wr-name" title={topHabit?.name}>
+            {topHabit ? topHabit.name : "–"}
+          </b>
+          <em>{topHabit ? `done ${topHabit.done} of ${nDays} day${nDays === 1 ? "" : "s"}` : "no habits done yet"}</em>
+        </div>
+        <div>
+          <span>Needs work</span>
+          <b className="wr-name" title={lowHabit?.name}>
+            {lowHabit ? lowHabit.name : "–"}
+          </b>
+          <em className={lowHabit ? "down" : ""}>{lowHabit ? `done ${lowHabit.done} of ${nDays} day${nDays === 1 ? "" : "s"}` : "all habits even"}</em>
         </div>
       </div>
 

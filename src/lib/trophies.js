@@ -28,7 +28,7 @@ export const TROPHIES = [
 
 export const trophyList = (muslim) => TROPHIES.filter((t) => muslim || !t.muslim);
 
-// Everything the trophies (and the mystery card) look at, worked out once.
+// Everything the trophies look at, worked out once.
 export function trophyStats(state, balance, todayKey) {
   const checks = state.checks || {};
   const ticks = Object.values(checks).reduce((n, d) => n + Object.keys(d).length, 0);
@@ -55,11 +55,6 @@ export function trophyStats(state, balance, todayKey) {
       bestSalah = Math.max(bestSalah, srun);
     } else if (k !== todayKey) srun = 0;
   }
-  // most done habit of all time
-  const counts = {};
-  for (const d of Object.values(checks)) for (const id of Object.keys(d)) counts[id] = (counts[id] || 0) + 1;
-  const topId = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
-  const topHabit = topId ? { name: state.habits.find((h) => h.id === topId)?.name, n: counts[topId] } : null;
   return {
     ticks,
     perfectDays,
@@ -72,8 +67,6 @@ export function trophyStats(state, balance, todayKey) {
     stickies: (state.stickies || []).length,
     balance,
     goalReached: (state.goals || []).some((g) => balance >= g.target),
-    topHabit: topHabit?.name ? topHabit : null,
-    firstKey: Object.keys(checks).sort()[0] || null,
   };
 }
 

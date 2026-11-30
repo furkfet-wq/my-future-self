@@ -37,7 +37,6 @@ import { Calendar, CalendarButton } from "./components/Calendar.jsx";
 import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
 import { Money, MoneyButton } from "./components/Money.jsx";
 import WeeklyReview, { ReviewButton, WeeklyReviewWindow } from "./components/WeeklyReview.jsx";
-import MysteryCard from "./components/Mystery.jsx";
 import { TrophyButton, TrophyToast, TrophyShelf } from "./components/Trophies.jsx";
 import { TROPHIES, trophyStats, earnedNow } from "./lib/trophies.js";
 import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
@@ -618,8 +617,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {!locked && loading && <Loader onLift={() => setReady(true)} onDone={() => setLoading(false)} />}
       {ready && (
       <main className="app">
-        <Hero streak={heldStreak?.h ?? streakDays} salahStreak={heldStreak?.s ?? salahDays} pulse={pulse.h} salahPulse={pulse.s} showVerse={settings.verse} showQuote={settings.quote} muslim={muslim}
-          left={<MysteryCard state={state} stats={tStats} muslim={muslim} trophyCount={trophyCount} onTrophies={() => setShelfOpen(true)} />} />
+        <Hero streak={heldStreak?.h ?? streakDays} salahStreak={heldStreak?.s ?? salahDays} pulse={pulse.h} salahPulse={pulse.s} showVerse={settings.verse} showQuote={settings.quote} muslim={muslim} />
 
         <TodayPanel
           state={state}

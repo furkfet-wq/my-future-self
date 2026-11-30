@@ -217,11 +217,10 @@ function Streak({ days, pulse, what, label }) {
   );
 }
 
-// `left`: what shows where the verse is when the verse is off (the mystery card)
-export default function Hero({ streak = 0, salahStreak = 0, pulse = 0, salahPulse = 0, showVerse = true, showQuote = true, muslim = true, left = null }) {
+export default function Hero({ streak = 0, salahStreak = 0, pulse = 0, salahPulse = 0, showVerse = true, showQuote = true, muslim = true }) {
   return (
     <section className="hero" id="top">
-      {showVerse && muslim ? <DailyVerse /> : left || <div className="hx hx-empty" />}
+      {showVerse && muslim ? <DailyVerse /> : <div className="hx hx-empty" />}
       <div className="hero-mid">
         <div className="hx-streaks">
           <Streak days={streak} pulse={pulse} what="habits at 100%" label="Habit" />

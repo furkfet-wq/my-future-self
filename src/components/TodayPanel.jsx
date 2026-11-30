@@ -30,14 +30,12 @@ export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar
   const yearDays = new Date(now.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
   const leftInMonth = daysInMonth(now.getFullYear(), now.getMonth()) - now.getDate();
   const todayRem = useMemo(() => dayReminders(state.reminders, key), [state.reminders, key]);
-  // this week so far (Monday up to today): every habit tick against every habit there was to do
+  // this week: habit ticks so far against ALL the habits of the whole week (Monday to Sunday)
   const week = useMemo(() => {
     let done = 0;
     let total = 0;
     for (const d of weekOf(key)) {
-      const k = dateKey(d);
-      if (k > key) break;
-      const ds = dayStats(state, k);
+      const ds = dayStats(state, dateKey(d));
       done += ds.done;
       total += ds.total;
     }

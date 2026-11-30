@@ -617,11 +617,11 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .wr-day > small { font-size: 13px; color: var(--dim); }
 .wr-day > em { font-style: normal; font-size: 13px; color: var(--dim); }
 .wr-day.today { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
-.wr-day.best .wr-ring b::after { content: " ★"; font-size: 11px; }
+.wr-day.best .wr-ring b::after { content: "★"; position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-size: 10px; line-height: 1; }
 .wr-day.future { opacity: 0.35; }
 .wr-ring { --p: 0; width: 78px; height: 78px; margin: 6px 0; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--fg) calc(var(--p) * 1%), var(--line) 0); }
-.wr-ring b { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); font-size: 17px; font-weight: 900; }
+.wr-ring b { position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); font-size: 17px; font-weight: 900; }
 
 /* numbers */
 .wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }

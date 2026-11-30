@@ -101,6 +101,11 @@ export default function WeeklyReview({ state, muslim, onReview, onClose }) {
   const nDays = now.days.length;
   const goodBest = now.best && now.best.pct > 0;
   const net = Math.round((now.made - now.spent) * 100) / 100;
+  // trophies earned in this week (Muslim mode off: this card takes the salah card's place)
+  const monK = dateKey(mon);
+  const sunK = dateKey(sun);
+  const trophyDays = Object.values(state.trophies || {});
+  const trophiesWeek = trophyDays.filter((d) => d >= monK && d <= sunK).length;
   // most and least done habit this week (ties: the one higher in your list)
   const ranked = nDays ? [...now.habits].sort((a, b) => b.done - a.done) : [];
   const topHabit = ranked.length && ranked[0].done > 0 ? ranked[0] : null;
@@ -178,11 +183,19 @@ export default function WeeklyReview({ state, muslim, onReview, onClose }) {
             of {nDays} day{nDays === 1 ? "" : "s"}
           </em>
         </div>
-        {muslim && (
+        {muslim ? (
           <div>
             <span>Salah prayed</span>
             <b>{now.salahPct}%</b>
             <em>5 daily prayers</em>
+          </div>
+        ) : (
+          <div>
+            <span>Trophies</span>
+            <b>🏆 {trophiesWeek}</b>
+            <em>
+              earned this week · {trophyDays.length} in total
+            </em>
           </div>
         )}
         <div>

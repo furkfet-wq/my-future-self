@@ -85,7 +85,12 @@ export default function AllDays({ state, onEdit, muslim = true }) {
     return rangeData(state, from, todayKey);
   }, [state, range, todayKey]);
 
-  const rows = useMemo(() => data.slice().reverse(), [data]);
+  // "Every day" lists only days that were used: at least one tick (habit or salah), a clock mark or a log value.
+  // A day nobody touched is never saved either (empty days are dropped from the saved data).
+  const used = (d) =>
+    [state.checks, state.salah, state.crosses].some((m) => m?.[d.key] && Object.keys(m[d.key]).length) ||
+    (state.logs?.[d.key] && Object.values(state.logs[d.key]).some((v) => v != null));
+  const rows = useMemo(() => data.filter(used).reverse(), [data, state]);
   const logged = data.filter((d) => d.done > 0 || d.feel != null || d.productive != null || d.energy != null || d.money != null || d.spent != null || d.distracted != null);
   const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null);
   const avgPct = avg(data.map((d) => d.pct));
@@ -153,8 +158,9 @@ export default function AllDays({ state, onEdit, muslim = true }) {
       </div>
 
       <section className="card ad-table-card">
-        <h2>Every day <small>Click a day to see everything about it</small></h2>
-        <div className="ad-table" role="table">
+        <h2>Every day <small>Only days you used (a tick or a log). Click a day to see everything about it</small></h2>
+        {rows.length === 0 && <p className="ad-dim ad-none">No days used yet. Tick a habit or log a day and it shows up here.</p>}
+        <div className="ad-table" role="table" hidden={rows.length === 0}>
           <div className="ad-tr ad-th" role="row">
             <span role="columnheader">Date</span>
             <span role="columnheader">Habits</span>

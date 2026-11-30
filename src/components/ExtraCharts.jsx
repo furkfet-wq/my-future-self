@@ -152,6 +152,7 @@ export function WeekDotLine({ data, wide = false }) {
         {(d, i) =>
           pts[i] && (
             <g className="xc-rise">
+              <circle cx={pts[i][0]} cy={pts[i][1]} r={r} className="xc-ring" />
               <circle cx={pts[i][0]} cy={pts[i][1]} r={r} className="xc-dot" />
             </g>
           )
@@ -336,6 +337,7 @@ export function WeekStatLine({ data, tabs = TABS, wide = false }) {
           {(d, i) =>
             pts[i] && (
               <g className="xc-rise">
+                <circle cx={pts[i][0]} cy={pts[i][1]} r={n > 40 ? 3 : 5.5} className="xc-ring" />
                 <circle cx={pts[i][0]} cy={pts[i][1]} r={n > 40 ? 3 : 5.5} className="xc-dot xc-dot-sm" />
               </g>
             )

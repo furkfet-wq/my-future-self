@@ -280,6 +280,15 @@ button.hg-box:hover { box-shadow: 0 0 0 3px var(--soft); }
 .xc-future { opacity: 0.45; }
 .xc-rise { transition: transform 0.9s var(--rise), filter 0.9s ease; }
 .xc-hit:hover .xc-rise { transform: translateY(-10px); filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.5)); }
+/* line graph dots stay on the line when hovered: the dot swells in place (centred on the line) and a ring
+   ripples out from it, so it always looks joined to the line. The bars still rise. */
+.xc-hit:hover .xc-rise:has(> .xc-dot) { transform: none; }
+.xc-rise .xc-dot { transform-box: fill-box; transform-origin: center; transition: transform 0.45s var(--rise); }
+.xc-hit:hover .xc-dot { transform: scale(1.45); }
+.xc-ring { fill: none; stroke: var(--fg); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.xc-hit:hover .xc-ring { animation: xc-ripple 1.3s ease-out infinite; }
+@keyframes xc-ripple { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .xc-hit:hover .xc-ring { animation: none; } .xc-hit:hover .xc-dot { transform: none; } }
 .xc-tip-on { animation: xc-tip-in 0.3s ease both; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)); }
 @keyframes xc-tip-in { from { opacity: 0; } to { opacity: 1; } }
 .xc-tip-t { font-size: 11px; font-weight: 700; fill: #000; }

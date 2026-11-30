@@ -20,7 +20,7 @@ function useNow() {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar, muslim = true, tools = null, corner = null }) {
+export default function TodayPanel({ state, balance, onOpenCalendar, muslim = true, tools = null, corner = null }) {
   const now = useNow();
   const key = dateKey(now);
   const s = useMemo(() => dayStats(state, key), [state, key]);
@@ -110,9 +110,6 @@ export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar
             <div className="tp-pct">{week.pct}%</div>
           </>
         )}
-        <button className="tp-go" onClick={onOpenToday}>
-          Log today
-        </button>
       </div>
 
       <dl className="tp-stats">

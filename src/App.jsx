@@ -633,7 +633,6 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
         <TodayPanel
           state={state}
           balance={balance}
-          onOpenToday={() => goToDay(dateKey(new Date()), true)}
           onOpenCalendar={(k) => setCalendarAt(k)}
           muslim={muslim}
           corner={

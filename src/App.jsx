@@ -358,10 +358,10 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   const closeReview = useCallback(() => setReviewOpen(false), []);
   // Trophies: checked whenever the data changes; a new one pops up (one at a time) and is saved with its day
   const tStats = useMemo(() => trophyStats(state, balance, dateKey(now)), [state, balance, dateKey(now)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [toasts, setToasts] = useState([]);
+  const [toast, setToast] = useState(null); // only the latest trophy pop-up shows (a new one replaces it)
   const [shelfOpen, setShelfOpen] = useState(false);
   const closeShelf = useCallback(() => setShelfOpen(false), []);
-  const nextToast = useCallback(() => setToasts((q) => q.slice(1)), []);
+  const nextToast = useCallback(() => setToast(null), []);
   const trophyCount = useMemo(() => {
     const ids = new Set(allTrophies(muslim).map((t) => t.id));
     return Object.keys(state.trophies || {}).filter((id) => ids.has(id)).length;
@@ -382,8 +382,12 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
     actions.setTrophies({ ...have, ...Object.fromEntries(fresh.map((id) => [id, day])) });
     // several at once (first time, a restored backup…): one pop-up for all of them instead of a long queue
     const first = !Object.keys(have).length;
-    if (fresh.length > 3 || (first && fresh.length > 2)) setToasts((q) => [...q, { kind: "many", n: fresh.length, first, key: `many-${Date.now()}` }]);
-    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: findTrophy(id), key: `${id}-${Date.now()}` }))]);
+    if (fresh.length > 3 || (first && fresh.length > 2)) setToast({ kind: "many", n: fresh.length, first, key: `many-${Date.now()}` });
+    else {
+      // the highest new tier is the one shown
+      const best = fresh.map(findTrophy).sort((a, b) => b.tier - a.tier)[0];
+      setToast({ kind: "one", t: best, key: `${best.id}-${Date.now()}` });
+    }
     sfx.complete();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the numbers change
   }, [tStats, muslim, ready]);
@@ -524,7 +528,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {moneyOpen && <Money state={state} balance={balance} actions={actions} onClose={closeMoney} />}
       {reviewOpen && <WeeklyReviewWindow state={state} muslim={muslim} onReview={actions.setReview} onClose={closeReview} />}
       {shelfOpen && <TrophyShelf trophies={state.trophies || {}} stats={tStats} muslim={muslim} onClose={closeShelf} />}
-      {toasts[0] && <TrophyToast key={toasts[0].key} item={toasts[0]} onDone={nextToast} onOpen={() => setShelfOpen(true)} />}
+      {toast && <TrophyToast key={toast.key} item={toast} onDone={nextToast} onOpen={() => setShelfOpen(true)} />}
       {ring && (
         <AlarmBanner
           kind={ring.kind}

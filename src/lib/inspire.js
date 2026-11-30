@@ -1,6 +1,6 @@
 import { dateKey } from "./dates.js";
 
-import { VERSES, QUOTES } from "./picks.js";
+import { VERSES, QUOTES, DISCIPLINE } from "./picks.js";
 
 /* ------------------------------------------------------------------
    Daily Quran verse
@@ -145,11 +145,14 @@ async function fetchVerse(n, key) {
 ------------------------------------------------------------------- */
 const SEEN_KEY = "mfs-quotes-seen-v1";
 
-export async function nextQuote() {
-  const pool = QUOTES;
+export const nextQuote = async () => nextFrom(QUOTES, SEEN_KEY);
+// discipline quotes: same rules, their own list and their own "already shown" memory
+export const nextDiscipline = async () => nextFrom(DISCIPLINE, "mfs-discipline-seen-v1");
+
+function nextFrom(pool, key) {
   let seen;
   try {
-    seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}");
+    seen = JSON.parse(localStorage.getItem(key) || "{}");
   } catch {
     seen = {};
   }
@@ -163,7 +166,7 @@ export async function nextQuote() {
   const pick = fresh[Math.floor(Math.random() * fresh.length)];
   ids.add(pick.id);
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify({ ids: [...ids], last: pick.id }));
+    localStorage.setItem(key, JSON.stringify({ ids: [...ids], last: pick.id }));
   } catch {
     /* ignore */
   }

@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 // the 3D cube (three.js) is the biggest part of the app, so it loads as its own file
 const cubeModule = import("./RubikHero.jsx");
 const RubikHero = lazy(() => cubeModule);
-import { loadDailyVerse, newVerse, nextQuote } from "../lib/inspire.js";
+import { loadDailyVerse, newVerse, nextQuote, nextDiscipline } from "../lib/inspire.js";
 
 const todayStr = () => {
   const d = new Date();
@@ -81,7 +81,8 @@ function DailyVerse() {
   );
 }
 
-function Motivation() {
+// a quote panel: Motivation (right of the cube) or Discipline (left, when the verse is off)
+function Motivation({ label = "Motivation", next = nextQuote, side = "" }) {
   const [quote, setQuote] = useState(null);
   const [error, setError] = useState(null);
   const box = useRef(null);
@@ -93,7 +94,7 @@ function Motivation() {
       setError(null);
     };
     const run = () =>
-      nextQuote()
+      next()
         .then(swap)
         .catch((e) => setError(e.message));
     if (quote && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -115,8 +116,8 @@ function Motivation() {
   );
 
   return (
-    <aside className="hx hx-quote" ref={box} aria-label="Motivation">
-      <p className="hx-label">Motivation</p>
+    <aside className={`hx hx-quote${side}`} ref={box} aria-label={label}>
+      <p className="hx-label">{label}</p>
       {!quote && !error && <p className="hx-wait">Loading a quote…</p>}
       {error && <p className="hx-wait">Could not load a quote. Check your internet connection and reload.</p>}
       {quote && (
@@ -220,7 +221,7 @@ function Streak({ days, pulse, what, label }) {
 export default function Hero({ streak = 0, salahStreak = 0, pulse = 0, salahPulse = 0, showVerse = true, showQuote = true, muslim = true }) {
   return (
     <section className="hero" id="top">
-      {showVerse && muslim ? <DailyVerse /> : <div className="hx hx-empty" />}
+      {showVerse && muslim ? <DailyVerse /> : <Motivation label="Discipline quote" next={nextDiscipline} side=" hx-verse" />}
       <div className="hero-mid">
         <div className="hx-streaks">
           <Streak days={streak} pulse={pulse} what="habits at 100%" label="Habit" />

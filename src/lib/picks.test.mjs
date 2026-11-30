@@ -28,3 +28,18 @@ test("quote list: unique, short, and none from the left-out authors", () => {
     assert.ok(!/�/.test(q.text + q.author), `broken letters in ${q.id}`);
   }
 });
+
+test("discipline quotes: unique, short, none from the left-out authors", async () => {
+  const { DISCIPLINE, QUOTES } = await import("./picks.js");
+  const banned = ["Henry Ford", "Alexander the Great", "Napoleon Hill", "George S. Patton", "Woody Allen"];
+  assert.ok(DISCIPLINE.length >= 30);
+  assert.equal(new Set(DISCIPLINE.map((q) => q.id)).size, DISCIPLINE.length);
+  assert.equal(new Set(DISCIPLINE.map((q) => q.text)).size, DISCIPLINE.length, "no repeated quote");
+  const motivation = new Set(QUOTES.map((q) => q.text));
+  for (const q of DISCIPLINE) {
+    assert.ok(q.text && q.author && q.about, q.id);
+    assert.ok(!banned.includes(q.author), q.author);
+    assert.ok(q.text.split(/\s+/).length <= 30, q.id);
+    assert.ok(!motivation.has(q.text), `${q.id} is also a motivation quote`);
+  }
+});

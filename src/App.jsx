@@ -132,6 +132,21 @@ function Flash({ onDone }) {
   return <div className="flash" ref={ref} aria-hidden="true" />;
 }
 
+// Mini copy of a habit grid box for the Habits key: same tick and clock drawings as the grid (HabitGrid.jsx).
+function KeyBox({ kind }) {
+  return (
+    <i className={`hg-key-box${kind === "done" ? " done" : ""}`} aria-hidden="true">
+      {kind === "done" && <svg className="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+      {kind === "clock" && (
+        <svg className="cross" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.5" />
+          <path className="cross-hands" d="M12 7.5V12l3 2" />
+        </svg>
+      )}
+    </i>
+  );
+}
+
 // Graph cards (gid set) get a small × on hover that asks before hiding them; Settings brings them back.
 function Card({ id, gid, onHide, title, note, className = "", children }) {
   return (
@@ -586,10 +601,10 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
 
         <Card id="habits" title="Habits" note={
           <span className="hg-legend">
-            <span className="hg-key"><span aria-hidden="true">✅</span> Done</span>
-            <span className="hg-key"><span aria-hidden="true">🕒</span> Working on it</span>
-            <span className="hg-key"><i className="hg-key-box" aria-hidden="true" /> Not done</span>
-            <span className="hg-legend-how">Click = done · Right-click = 🕒 · Past days can be changed too</span>
+            <span className="hg-key"><KeyBox kind="done" /> Done</span>
+            <span className="hg-key"><KeyBox kind="clock" /> Working on it</span>
+            <span className="hg-key"><KeyBox /> Not done</span>
+            <span className="hg-legend-how">Click = done · Right-click = <KeyBox kind="clock" /> · Past days can be changed too</span>
           </span>
         } className="card-grid">
           <HabitGrid

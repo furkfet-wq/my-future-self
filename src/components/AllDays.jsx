@@ -135,7 +135,7 @@ export default function AllDays({ state, onEdit, muslim = true }) {
         <div><span>Money made</span><b>{fmtMoney(Math.round(made * 100) / 100)}</b></div>
         <div><span>Money spent</span><b>{fmtMoney(Math.round(spentAll * 100) / 100)}</b></div>
         <div><span>Average distracted</span><b>{fmtMins(avgDist == null ? null : Math.round(avgDist))}</b></div>
-        <div><span>Best day</span><b>{best && best.pct > 0 ? `${best.short} (${best.pct}%)` : "–"}</b></div>
+        <div><span>Best day</span><b>{best && best.pct > 0 ? <>{best.short} <small>{best.pct}%</small></> : "–"}</b></div>
         <div><span>100% habit days</span><b>{perfectDays}</b></div>
         <div><span>Longest 100% streak</span><b>{longest} day{longest === 1 ? "" : "s"}</b></div>
         {muslim ? (

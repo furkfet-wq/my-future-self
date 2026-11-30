@@ -604,7 +604,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
             <span className="hg-key"><KeyBox kind="done" /> Done</span>
             <span className="hg-key"><KeyBox kind="clock" /> Working on it</span>
             <span className="hg-key"><KeyBox /> Not done</span>
-            <span className="hg-legend-how">Click = done · Right-click = <KeyBox kind="clock" /> · Past days can be changed too</span>
+            <span className="hg-legend-how">Past days can be edited too</span>
           </span>
         } className="card-grid">
           <HabitGrid

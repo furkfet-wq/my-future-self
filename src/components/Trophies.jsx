@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { trophyList } from "../lib/trophies.js";
+import { useEffect, useMemo } from "react";
+import { linesFor, lineProgress, TIERS } from "../lib/trophies.js";
 import "./surprise.css";
 
 const prettyDay = (k) => {
@@ -16,10 +16,10 @@ const PIECES = Array.from({ length: 26 }, (_, i) => ({
   w: i % 3 === 0 ? 10 : 6,
 }));
 
-/* A medal: metallic disc with the trophy's icon; locked ones are dark with a lock. */
-export function Medal({ icon, locked = false, size = 84 }) {
+/* A medal: metal disc (bronze, silver, gold… by tier) with the line's icon; locked ones are dark with a lock. */
+export function Medal({ icon, locked = false, size = 84, tier = 0 }) {
   return (
-    <span className={`tr-medal${locked ? " locked" : ""}`} style={{ "--s": `${size}px` }} aria-hidden="true">
+    <span className={`tr-medal t${tier}${locked ? " locked" : ""}`} style={{ "--s": `${size}px` }} aria-hidden="true">
       <span className="tr-rays" />
       <span className="tr-disc">
         <span className="tr-icon">{locked ? "🔒" : icon}</span>
@@ -61,9 +61,9 @@ export function TrophyToast({ item, onDone, onOpen }) {
             <i key={i} style={{ "--a": `${p.a}deg`, "--d": `${p.d}px`, "--r": `${p.r}deg`, "--delay": `${p.delay}s`, width: p.w }} />
           ))}
         </div>
-        <Medal icon={one ? item.t.icon : "🏆"} size={78} />
+        <Medal icon={one ? item.t.icon : "🏆"} size={78} tier={one ? item.t.tier : 3} />
         <div className="tr-toast-text">
-          <span>{one ? "Trophy unlocked" : "Trophies unlocked"}</span>
+          <span>{one ? `${item.t.tierName} trophy unlocked` : "Trophies unlocked"}</span>
           <b>{one ? item.t.name : `You already earned ${item.n} trophies!`}</b>
           <small>{one ? item.t.desc : "Open the trophy shelf to see them all."}</small>
           <button
@@ -84,17 +84,18 @@ export function TrophyToast({ item, onDone, onOpen }) {
   );
 }
 
-/* The trophy shelf: every trophy, earned ones shine (with the day), locked ones wait. */
-export function TrophyShelf({ trophies, muslim, onClose }) {
-  const list = useMemo(() => trophyList(muslim), [muslim]);
-  const won = list.filter((t) => trophies?.[t.id]);
-  const [pick, setPick] = useState(null);
+/* The trophy shelf: one row per line (one topic each), its tiers as medals, and how far to the next tier. */
+const fmtN = (l, n) => (l.stat === "balance" ? `£${Math.max(0, Math.floor(n)).toLocaleString("en-GB")}` : n.toLocaleString("en-GB"));
+export function TrophyShelf({ trophies, stats, muslim, onClose }) {
+  const lines = useMemo(() => linesFor(muslim), [muslim]);
+  const total = lines.reduce((n, l) => n + l.tiers.length, 0);
+  const won = lines.reduce((n, l) => n + l.tiers.filter((_, i) => trophies?.[`${l.id}-${i + 1}`]).length, 0);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, [onClose]);
-  const pct = Math.round((won.length / list.length) * 100);
+  const pct = Math.round((won / total) * 100);
   return (
     <div className="cal-back" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="cal tr-shelf" role="dialog" aria-modal="true" aria-label="Trophies">
@@ -102,7 +103,7 @@ export function TrophyShelf({ trophies, muslim, onClose }) {
           <div>
             <h2>Trophies</h2>
             <p>
-              {won.length} of {list.length} earned · keep going, some are hard to get
+              {won} of {total} earned · {lines.length} lines, each from Bronze up to Legend
             </p>
           </div>
           <button className="np-icon" onClick={onClose} aria-label="Close trophies" title="Close (Esc)">
@@ -112,22 +113,43 @@ export function TrophyShelf({ trophies, muslim, onClose }) {
         <div className="tr-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${pct}%` }} />
         </div>
-        <div className="tr-grid">
-          {list.map((t, i) => {
-            const day = trophies?.[t.id];
+        <div className="tr-lines">
+          {lines.map((l, li) => {
+            const p = lineProgress(l, stats);
             return (
-              <button
-                key={t.id}
-                className={`tr-tile${day ? " won" : ""}${pick === t.id ? " on" : ""}`}
-                style={{ "--i": i }}
-                onClick={() => setPick(pick === t.id ? null : t.id)}
-                aria-label={`${t.name}: ${day ? `earned ${prettyDay(day)}` : `locked. ${t.desc}`}`}
-              >
-                <Medal icon={t.icon} locked={!day} size={72} />
-                <b>{t.name}</b>
-                <small>{t.desc}</small>
-                <em>{day ? `Earned ${prettyDay(day)}` : "Locked"}</em>
-              </button>
+              <section key={l.id} className={`tr-line${p.reached ? " started" : ""}`} style={{ "--i": li }}>
+                <div className="tr-line-head">
+                  <span className="tr-line-icon" aria-hidden="true">
+                    {l.icon}
+                  </span>
+                  <div>
+                    <b>{l.name}</b>
+                    <small>{l.about}</small>
+                  </div>
+                  <em>
+                    {p.reached}/{l.tiers.length}
+                  </em>
+                </div>
+                <div className="tr-next">
+                  <div className="tr-next-bar">
+                    <i style={{ width: `${p.pct}%` }} />
+                  </div>
+                  <small>{p.next == null ? "Every tier earned. Legend!" : `${fmtN(l, p.value)} / ${fmtN(l, p.next)} to ${p.nextTier}`}</small>
+                </div>
+                <div className="tr-tiers">
+                  {l.tiers.map((n, i) => {
+                    const id = `${l.id}-${i + 1}`;
+                    const day = trophies?.[id];
+                    return (
+                      <div key={id} className={`tr-tier${day ? " won" : ""}`} title={`${TIERS[i]}: ${l.goal(n)}${day ? ` · earned ${prettyDay(day)}` : ""}`}>
+                        <Medal icon={l.icon} locked={!day} size={52} tier={i + 1} />
+                        <span>{TIERS[i]}</span>
+                        <small>{fmtN(l, n)}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>

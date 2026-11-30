@@ -38,7 +38,7 @@ import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
 import { Money, MoneyButton } from "./components/Money.jsx";
 import WeeklyReview, { ReviewButton, WeeklyReviewWindow } from "./components/WeeklyReview.jsx";
 import { TrophyButton, TrophyToast, TrophyShelf } from "./components/Trophies.jsx";
-import { TROPHIES, trophyStats, earnedNow } from "./lib/trophies.js";
+import { allTrophies, findTrophy, trophyStats, earnedNow } from "./lib/trophies.js";
 import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
 import { dueReminders } from "./lib/reminders.js";
 import { ringingCount } from "../shared/doc.js";
@@ -362,7 +362,10 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   const [shelfOpen, setShelfOpen] = useState(false);
   const closeShelf = useCallback(() => setShelfOpen(false), []);
   const nextToast = useCallback(() => setToasts((q) => q.slice(1)), []);
-  const trophyCount = Object.keys(state.trophies || {}).filter((id) => TROPHIES.some((t) => t.id === id && (muslim || !t.muslim))).length;
+  const trophyCount = useMemo(() => {
+    const ids = new Set(allTrophies(muslim).map((t) => t.id));
+    return Object.keys(state.trophies || {}).filter((id) => ids.has(id)).length;
+  }, [state.trophies, muslim]);
   useEffect(() => {
     if (!ready) return;
     const have = state.trophies || {};
@@ -370,9 +373,10 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
     if (!fresh.length) return;
     const day = dateKey(new Date());
     actions.addTrophies(Object.fromEntries(fresh.map((id) => [id, day])));
-    // the first time trophies exist, earlier work earns several at once: one pop-up for all of them
-    if (!Object.keys(have).length && fresh.length > 2) setToasts((q) => [...q, { kind: "many", n: fresh.length, key: day }]);
-    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: TROPHIES.find((t) => t.id === id), key: id }))]);
+    // the first time (no tier earned yet), earlier work earns several at once: one pop-up for all of them
+    const known = new Set(allTrophies(true).map((t) => t.id));
+    if (!Object.keys(have).some((id) => known.has(id)) && fresh.length > 2) setToasts((q) => [...q, { kind: "many", n: fresh.length, key: day }]);
+    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: findTrophy(id), key: id }))]);
     sfx.complete();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the numbers change
   }, [tStats, muslim, ready]);
@@ -512,7 +516,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {calendarAt !== null && <Calendar reminders={state.reminders || {}} onReminders={actions.setReminders} onClose={closeCalendar} startKey={calendarAt || undefined} alarmCount={(state.alarms || []).length} stickies={stickies} />}
       {moneyOpen && <Money state={state} balance={balance} actions={actions} onClose={closeMoney} />}
       {reviewOpen && <WeeklyReviewWindow state={state} muslim={muslim} onReview={actions.setReview} onClose={closeReview} />}
-      {shelfOpen && <TrophyShelf trophies={state.trophies || {}} muslim={muslim} onClose={closeShelf} />}
+      {shelfOpen && <TrophyShelf trophies={state.trophies || {}} stats={tStats} muslim={muslim} onClose={closeShelf} />}
       {toasts[0] && <TrophyToast key={toasts[0].key} item={toasts[0]} onDone={nextToast} onOpen={() => setShelfOpen(true)} />}
       {ring && (
         <AlarmBanner

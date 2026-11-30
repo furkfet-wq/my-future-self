@@ -138,7 +138,11 @@ export default function AllDays({ state, onEdit, muslim = true }) {
         <div><span>Best day</span><b>{best && best.pct > 0 ? `${best.short} (${best.pct}%)` : "–"}</b></div>
         <div><span>100% habit days</span><b>{perfectDays}</b></div>
         <div><span>Longest 100% streak</span><b>{longest} day{longest === 1 ? "" : "s"}</b></div>
-        {muslim && <div><span>Main salah prayed</span><b>{salahDone} ({salahPct}%)</b></div>}
+        {muslim ? (
+          <div><span>Main salah prayed</span><b>{salahDone} ({salahPct}%)</b></div>
+        ) : (
+          <div><span>Habits ticked</span><b>{data.reduce((n, d) => n + d.done, 0).toLocaleString("en-GB")}</b></div>
+        )}
         <div><span>Total money now</span><b>{fmtMoney(endBalance)}</b></div>
       </div>
 

@@ -7,22 +7,57 @@ const prettyDay = (k) => {
   return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 };
 
-// confetti pieces: fixed random-looking spread (same every time, so nothing jumps between renders)
-const PIECES = Array.from({ length: 26 }, (_, i) => ({
-  a: (i * 137.5) % 360,
-  d: 90 + ((i * 53) % 110),
-  r: ((i * 97) % 540) - 270,
-  delay: (i % 6) * 0.03,
-  w: i % 3 === 0 ? 10 : 6,
+// sparks: a few small pieces, fixed spread (same every time, so nothing jumps between renders)
+const PIECES = Array.from({ length: 12 }, (_, i) => ({
+  a: i * 30 + (i % 2) * 12,
+  d: 34 + ((i * 23) % 26),
+  r: ((i * 97) % 360) - 180,
+  delay: (i % 4) * 0.03,
+  w: i % 3 === 0 ? 6 : 4,
 }));
 
-/* A medal: metal disc (bronze, silver, gold… by tier) with the line's icon; locked ones are dark with a lock. */
-export function Medal({ icon, locked = false, size = 84, tier = 0 }) {
+/* Line-art icons (one per trophy line), drawn as strokes so they can draw themselves in. */
+const C = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"; // circle r9
+export const ICONS = {
+  habits: [C, "M7.5 12.5l3 3 6-6.5"],
+  perfect: ["M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"],
+  streak: ["M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.2 3 2.5 3.5C11.3 9 11 6 12 3z"],
+  builder: ["M3 6.5h18v11H3z", "M3 12h18M9 6.5V12M15 12v5.5"],
+  logger: ["M4 20h4L19 9l-4-4L4 16z", "M13 7l4 4"],
+  review: ["M6 4.5h12V21H6z", "M9.5 4.5V3h5v1.5", "M9 15.5l2.5-3 2 1.5 2.5-3.5"],
+  tracker: ["M6 3h12v18l-3-2-3 2-3-2-3 2z", "M9 8h6M9 12h6M9 16h3"],
+  earner: ["M3.5 8h17v11h-17z", "M9 8V5h6v3", "M3.5 13h17"],
+  saver: [C, "M14.6 8.4a2.6 2.6 0 0 0-4.6 1.6V16M8.5 12.5h4.5M8.4 16h7.2"],
+  goals: [C, "M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0", "M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0"],
+  planner: ["M4 6h16v14H4z", "M8 3v5M16 3v5M4 10h16", "M8 14h2M14 14h2M8 17h2"],
+  notes: ["M5 4h14v10l-6 6H5z", "M13 20v-6h6", "M8.5 8.5h7M8.5 11.5h4"],
+  salah: ["M4 20h16", "M7 20v-6a5 5 0 0 1 10 0v6", "M12 9V6", "M10.5 20v-3a1.5 1.5 0 0 1 3 0v3"],
+  steadfast: ["M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z", "M17 4.5v3M15.5 6h3"],
+  cup: ["M8 4h8v5a4 4 0 0 1-8 0z", "M8 6H5.5a2.5 2.5 0 0 0 2.6 3.6M16 6h2.5a2.5 2.5 0 0 1-2.6 3.6", "M12 13v3.5M8.5 20h7M9.5 20l.6-3.5h3.8l.6 3.5"],
+  lock: ["M7 11h10v9H7z", "M9 11V8a3 3 0 0 1 6 0v3"],
+};
+
+export function LineIcon({ id, draw = false, size }) {
+  const paths = ICONS[id] || ICONS.cup;
+  return (
+    <svg className={`tr-svg${draw ? " draw" : ""}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      {paths.map((d, i) => (
+        <path key={i} d={d} pathLength="1" style={{ "--k": i }} />
+      ))}
+    </svg>
+  );
+}
+
+/* A medal: metal disc (bronze, silver, gold… by tier) with the line's icon engraved; locked ones are dark with a lock.
+   `draw`: the icon draws itself in (pop-up). */
+export function Medal({ line, locked = false, size = 84, tier = 0, draw = false }) {
   return (
     <span className={`tr-medal t${tier}${locked ? " locked" : ""}`} style={{ "--s": `${size}px` }} aria-hidden="true">
       <span className="tr-rays" />
       <span className="tr-disc">
-        <span className="tr-icon">{locked ? "🔒" : icon}</span>
+        <span className="tr-icon">
+          <LineIcon id={locked ? "lock" : line} draw={draw} />
+        </span>
       </span>
     </span>
   );
@@ -61,41 +96,41 @@ export function SubscriptionButton() {
   );
 }
 
-/* Pop-up when a trophy is earned: drops in, the medal spins in, confetti bursts, a shine runs across, then it
-   leaves by itself after 6 s (or on click). `item` = { kind: "one", t } or { kind: "many", n }. */
+/* Pop-up when a trophy is earned: a small pill drops in, the medal pops, its icon draws itself, a ring pulses out
+   and a few sparks fly; it leaves after 5 s. Click it to open the trophy shelf.
+   `item` = { kind: "one", t } or { kind: "many", n, first }. */
 export function TrophyToast({ item, onDone, onOpen }) {
   useEffect(() => {
-    const id = setTimeout(onDone, 6500);
+    const id = setTimeout(onDone, 5000);
     return () => clearTimeout(id);
   }, [item, onDone]);
   const one = item.kind === "one";
   return (
     <div className="tr-toast-wrap" role="status" aria-live="polite">
-      <div className="tr-toast" onClick={onDone}>
-        <div className="tr-burst" aria-hidden="true">
-          {PIECES.map((p, i) => (
-            <i key={i} style={{ "--a": `${p.a}deg`, "--d": `${p.d}px`, "--r": `${p.r}deg`, "--delay": `${p.delay}s`, width: p.w }} />
-          ))}
-        </div>
-        <Medal icon={one ? item.t.icon : "🏆"} size={78} tier={one ? item.t.tier : 3} />
-        <div className="tr-toast-text">
-          <span>{one ? `${item.t.tierName} trophy unlocked` : "Trophies unlocked"}</span>
-          <b>{one ? item.t.name : item.first ? `You already earned ${item.n} trophies!` : `${item.n} new trophies!`}</b>
-          <small>{one ? item.t.desc : "Open the trophy shelf to see them all."}</small>
-          <button
-            className="tr-see"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen();
-              onDone();
-            }}
-          >
-            See trophies →
-          </button>
-        </div>
+      <button
+        className="tr-toast"
+        onClick={() => {
+          onOpen();
+          onDone();
+        }}
+        title="Open trophies"
+      >
+        <span className="tr-toast-medal">
+          <span className="tr-ring" aria-hidden="true" />
+          <span className="tr-burst" aria-hidden="true">
+            {PIECES.map((p, i) => (
+              <i key={i} style={{ "--a": `${p.a}deg`, "--d": `${p.d}px`, "--r": `${p.r}deg`, "--delay": `${p.delay}s`, width: p.w }} />
+            ))}
+          </span>
+          <Medal line={one ? item.t.line : "cup"} size={42} tier={one ? item.t.tier : 3} draw />
+        </span>
+        <span className="tr-toast-text">
+          <span>{one ? `${item.t.tierName} trophy` : "Trophies"}</span>
+          <b>{one ? item.t.name.split(" · ")[0] : item.first ? `${item.n} already earned` : `${item.n} new trophies`}</b>
+        </span>
         <i className="tr-shine" aria-hidden="true" />
         <i className="tr-timer" aria-hidden="true" />
-      </div>
+      </button>
     </div>
   );
 }
@@ -136,7 +171,7 @@ export function TrophyShelf({ trophies, stats, muslim, onClose }) {
               <section key={l.id} className={`tr-line${p.reached ? " started" : ""}`} style={{ "--i": li }}>
                 <div className="tr-line-head">
                   <span className="tr-line-icon" aria-hidden="true">
-                    {l.icon}
+                    <LineIcon id={l.id} />
                   </span>
                   <div>
                     <b>{l.name}</b>
@@ -158,7 +193,7 @@ export function TrophyShelf({ trophies, stats, muslim, onClose }) {
                     const day = trophies?.[id];
                     return (
                       <div key={id} className={`tr-tier${day ? " won" : ""}`} title={`${TIERS[i]}: ${l.goal(n)}${day ? ` · earned ${prettyDay(day)}` : ""}`}>
-                        <Medal icon={l.icon} locked={!day} size={52} tier={i + 1} />
+                        <Medal line={l.id} locked={!day} size={52} tier={i + 1} />
                         <span>{TIERS[i]}</span>
                         <small>{fmtN(l, n)}</small>
                       </div>

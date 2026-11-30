@@ -11,11 +11,11 @@
 .tr-disc::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.85) 50%, transparent 60%);
   transform: translateX(-70%); animation: tr-gleam 6s ease-in-out infinite; }
 @keyframes tr-gleam { 0%, 75% { transform: translateX(-70%); } 95%, 100% { transform: translateX(70%); } }
-.tr-icon { position: relative; z-index: 1; font-size: calc(var(--s) * 0.44); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+.tr-icon { position: relative; z-index: 1; }
 .tr-medal.locked .tr-rays { display: none; }
 .tr-medal.locked .tr-disc { background: radial-gradient(circle at 32% 28%, #3a3a3a, #161616 70%); box-shadow: inset 0 0 0 2px #2c2c2c, 0 6px 14px rgba(0, 0, 0, 0.5); }
 .tr-medal.locked .tr-disc::after { display: none; }
-.tr-medal.locked .tr-icon { font-size: calc(var(--s) * 0.32); opacity: 0.5; filter: grayscale(1); }
+
 
 /* button in the Today card corner */
 .tr-btn { position: relative; }
@@ -35,38 +35,47 @@
 @keyframes sub-twinkle { 40% { transform: scale(1.8); opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .sub-btn:hover .sub-gem { animation: none; } }
 
-/* pop-up when one is earned */
-.tr-toast-wrap { position: fixed; top: 22px; left: 0; right: 0; z-index: 450; display: flex; justify-content: center; pointer-events: none; }
-.tr-toast { position: relative; pointer-events: auto; cursor: pointer; width: min(480px, calc(100vw - 24px)); display: flex; align-items: center; gap: 20px;
-  padding: 20px 24px 22px; border-radius: 24px; background: #050505; color: var(--fg); border: 2px solid var(--fg); overflow: visible;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(255, 255, 255, 0.18); animation: tr-drop 0.75s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-@keyframes tr-drop { from { opacity: 0; transform: translateY(-60px) scale(0.85); filter: blur(6px); } }
-.tr-toast .tr-medal { animation: tr-pop-in 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }
-@keyframes tr-pop-in { from { transform: scale(0.4); opacity: 0; } }
-.tr-toast-text { display: grid; gap: 3px; min-width: 0; }
-.tr-toast-text span { font-size: 11.5px; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); animation: my-in 0.5s var(--rise) 0.35s both; }
-.tr-toast-text b { font-size: 24px; font-weight: 900; font-stretch: 112%; line-height: 1.15; animation: my-in 0.5s var(--rise) 0.45s both; }
-.tr-toast-text small { font-size: 14px; color: var(--dim); animation: my-in 0.5s var(--rise) 0.55s both; }
-.tr-see { justify-self: start; margin-top: 6px; font-size: 13px; font-weight: 800; padding: 6px 14px; border-radius: 999px; border: var(--stroke) solid var(--line);
-  transition: border-color 0.2s, translate 0.4s var(--rise); animation: my-in 0.5s var(--rise) 0.65s both; }
-.tr-see:hover { border-color: var(--fg); translate: 0 -2px; }
-.tr-shine { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; pointer-events: none; }
-.tr-shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.25), transparent); animation: tr-sweep 1.4s ease-in-out 0.5s both; }
+/* pop-up when one is earned: a compact pill */
+.tr-toast-wrap { position: fixed; top: 18px; left: 0; right: 0; z-index: 450; display: flex; justify-content: center; pointer-events: none; }
+.tr-toast { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 8px 18px 9px 9px; border-radius: 999px;
+  background: #050505; color: var(--fg); border: 1.5px solid var(--fg); text-align: left; font: inherit; overflow: visible;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7), 0 0 24px rgba(255, 255, 255, 0.12); animation: tr-drop 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  transition: translate 0.4s var(--rise), box-shadow 0.4s; }
+.tr-toast:hover { translate: 0 2px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), 0 0 30px rgba(255, 255, 255, 0.2); }
+@keyframes tr-drop { from { opacity: 0; transform: translateY(-30px) scale(0.9); filter: blur(4px); } }
+.tr-toast-medal { position: relative; display: grid; place-items: center; }
+.tr-toast .tr-medal { animation: tr-pop-in 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.1s both; }
+@keyframes tr-pop-in { from { transform: scale(0.3); opacity: 0; } }
+.tr-toast .tr-rays { display: none; }
+.tr-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--fg); opacity: 0; animation: tr-ring 1s ease-out 0.35s both; }
+@keyframes tr-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+.tr-toast-text { display: grid; gap: 1px; min-width: 0; padding-right: 2px; }
+.tr-toast-text span { font-size: 9.5px; font-weight: 900; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); animation: my-in 0.4s var(--rise) 0.3s both; }
+.tr-toast-text b { font-size: 15px; font-weight: 900; font-stretch: 110%; white-space: nowrap; animation: my-in 0.4s var(--rise) 0.4s both; }
+.tr-shine { position: absolute; inset: 0; border-radius: 999px; overflow: hidden; pointer-events: none; }
+.tr-shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 35%; left: -45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.22), transparent); animation: tr-sweep 1.1s ease-in-out 0.55s both; }
 @keyframes tr-sweep { to { left: 120%; } }
-.tr-timer { position: absolute; left: 22px; right: 22px; bottom: 8px; height: 3px; border-radius: 3px; background: var(--fg); opacity: 0.5;
-  transform-origin: left; animation: tr-time 6.5s linear both; }
+.tr-timer { position: absolute; left: 22px; right: 22px; bottom: 2px; height: 2px; border-radius: 2px; background: var(--fg); opacity: 0.45;
+  transform-origin: left; animation: tr-time 5s linear both; }
 @keyframes tr-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.tr-burst { position: absolute; left: 63px; top: 50%; width: 0; height: 0; pointer-events: none; }
-.tr-burst i { position: absolute; left: -3px; top: -3px; height: 6px; border-radius: 2px; background: var(--fg); opacity: 0;
-  animation: tr-confetti 1.3s cubic-bezier(0.15, 0.8, 0.3, 1) calc(0.35s + var(--delay)) both; }
+.tr-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.tr-burst i { position: absolute; left: -2px; top: -2px; height: 4px; border-radius: 2px; background: var(--fg); opacity: 0;
+  animation: tr-confetti 0.9s cubic-bezier(0.15, 0.8, 0.3, 1) calc(0.3s + var(--delay)) both; }
 .tr-burst i:nth-child(3n) { background: #a8a8a8; }
-.tr-burst i:nth-child(4n) { border-radius: 50%; height: 7px; }
 @keyframes tr-confetti {
-  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) rotate(0deg); }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) rotate(var(--r)) translateY(30px); }
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(14px) rotate(0deg); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) rotate(var(--r)); }
 }
+
+/* line icons: engraved strokes on the medal; in the pop-up each stroke draws itself in turn */
+.tr-svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tr-svg.draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tr-draw 0.55s ease-out calc(0.35s + var(--k) * 0.18s) forwards; }
+@keyframes tr-draw { to { stroke-dashoffset: 0; } }
+.tr-medal .tr-icon { width: 52%; height: 52%; display: grid; place-items: center; color: rgba(25, 20, 12, 0.88); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.45)); }
+.tr-medal.t5 .tr-icon, .tr-medal.t6 .tr-icon { color: rgba(8, 18, 30, 0.85); }
+.tr-medal.locked .tr-icon { width: 40%; height: 40%; color: #6b6b6b; filter: none; opacity: 1; }
+.tr-line-icon .tr-svg { width: 24px; height: 24px; }
 
 /* the shelf */
 .tr-shelf { width: min(1180px, 100%); padding: 26px 28px 30px; gap: 16px; overflow: auto; }
@@ -125,6 +134,7 @@
 .tp-corner .gear:hover svg { animation-duration: 1.6s; }
 
 @media (prefers-reduced-motion: reduce) {
+  .tr-svg.draw path { animation: none; stroke-dashoffset: 0; }
   .tr-rays, .tr-disc::after, .tp-corner .gear svg { animation: none; }
-  .tr-toast, .tr-toast .tr-medal, .tr-burst i, .tr-shine::after, .tr-line, .tr-next-bar i { animation: none; }
+  .tr-toast, .tr-toast .tr-medal, .tr-burst i, .tr-shine::after, .tr-ring, .tr-line, .tr-next-bar i { animation: none; }
 }

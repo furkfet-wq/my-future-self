@@ -1,13 +1,15 @@
 import { dateKey } from "./dates.js";
 
+import { VERSES, QUOTES } from "./picks.js";
+
 /* ------------------------------------------------------------------
    Daily Quran verse
-   - Source: api.alquran.cloud (Arabic Uthmani text + Sahih International English).
-   - Each day maps to one verse through a seeded shuffle of all 6236 verses, so the
-     order is random and no verse repeats for 6236 days (about 17 years). After that
-     a new shuffle (new seed) starts, so the order never repeats either.
+   - Only from VERSES (picks.js): hand-picked verses that make sense on their own and motivate.
+   - Source of the text: api.alquran.cloud (Arabic Uthmani text + Sahih International English).
+   - Each day maps to one verse through a seeded shuffle of the list, so the order is random and no
+     verse repeats until the whole list has been shown. Then a new shuffle (new seed) starts.
 ------------------------------------------------------------------- */
-export const TOTAL_AYAHS = 6236;
+const IN_LIST = new Set(VERSES);
 const EPOCH = new Date(2026, 10, 24); // day 0 = 24 Nov 2026
 
 function mulberry32(seed) {
@@ -25,7 +27,7 @@ const permCache = new Map();
 function permutation(cycle) {
   if (permCache.has(cycle)) return permCache.get(cycle);
   const rand = mulberry32(0x9e3779b1 ^ (cycle * 0x85ebca6b));
-  const arr = Array.from({ length: TOTAL_AYAHS }, (_, i) => i + 1);
+  const arr = [...VERSES];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -39,7 +41,7 @@ export function ayahNumberFor(date) {
     (new Date(date.getFullYear(), date.getMonth(), date.getDate()) - EPOCH) / 86400000
   );
   const d = Math.max(0, day);
-  return permutation(Math.floor(d / TOTAL_AYAHS))[d % TOTAL_AYAHS];
+  return permutation(Math.floor(d / VERSES.length))[d % VERSES.length];
 }
 
 const VERSE_KEY = "mfs-verse-v1";
@@ -48,14 +50,14 @@ export async function loadDailyVerse(date = new Date()) {
   const key = dateKey(date);
   try {
     const cached = JSON.parse(localStorage.getItem(VERSE_KEY) || "null");
-    if (cached && cached.date === key && wordCount(cached.english) <= MAX_VERSE_WORDS) return cached;
+    if (cached && cached.date === key && IN_LIST.has(cached.number)) return cached;
   } catch {
     /* ignore */
   }
   // the day's verse, unless it was already shown (e.g. through "New verse"), then a random unseen one
   let n = ayahNumberFor(date);
-  if (seenVerses().has(n) || longVerses().has(n)) n = randomUnseen();
-  const verse = await pickShort(n, key);
+  if (seenVerses().has(n)) n = randomUnseen();
+  const verse = await fetchVerse(n, key);
   markSeen(verse.number);
   saveCurrent(verse);
   return verse;
@@ -63,40 +65,10 @@ export async function loadDailyVerse(date = new Date()) {
 
 // "New verse" button: a random verse never shown before; it stays for the rest of the day.
 export async function newVerse(date = new Date()) {
-  const verse = await pickShort(randomUnseen(), dateKey(date));
+  const verse = await fetchVerse(randomUnseen(), dateKey(date));
   markSeen(verse.number);
   saveCurrent(verse);
   return verse;
-}
-
-// Only verses of 40 words or fewer (English translation). Longer ones are remembered and skipped.
-const MAX_VERSE_WORDS = 40;
-const LONG_VERSES = "mfs-verse-long-v1";
-function longVerses() {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(LONG_VERSES) || "[]"));
-  } catch {
-    return new Set();
-  }
-}
-function markLong(n) {
-  const long = longVerses();
-  long.add(n);
-  try {
-    localStorage.setItem(LONG_VERSES, JSON.stringify([...long]));
-  } catch {
-    /* ignore */
-  }
-}
-async function pickShort(first, key) {
-  let n = first;
-  for (let i = 0; i < 12; i++) {
-    const v = await fetchVerse(n, key);
-    if (wordCount(v.english) <= MAX_VERSE_WORDS) return v;
-    markLong(n);
-    n = randomUnseen();
-  }
-  throw new Error("Could not find a short verse, try again");
 }
 
 const SEEN_VERSES = "mfs-verse-seen-v1";
@@ -116,23 +88,20 @@ function markSeen(n) {
     /* ignore */
   }
 }
+// a random listed verse not shown yet; once every listed verse has been shown, a new round starts
 function randomUnseen() {
   let seen = seenVerses();
-  if (seen.size + longVerses().size >= TOTAL_AYAHS) {
-    // every verse has been shown (after thousands of days): start a new round
+  let fresh = VERSES.filter((n) => !seen.has(n));
+  if (!fresh.length) {
     seen = new Set();
     try {
       localStorage.setItem(SEEN_VERSES, "[]");
     } catch {
       /* ignore */
     }
+    fresh = VERSES;
   }
-  const long = longVerses();
-  let n;
-  let guard = 0;
-  do n = 1 + Math.floor(Math.random() * TOTAL_AYAHS);
-  while ((seen.has(n) || long.has(n)) && ++guard < 100000);
-  return n;
+  return fresh[Math.floor(Math.random() * fresh.length)];
 }
 function saveCurrent(verse) {
   try {
@@ -169,49 +138,15 @@ async function fetchVerse(n, key) {
 
 /* ------------------------------------------------------------------
    Motivational quote
-   - Source: api.quotable.kurokeita.dev (real quotes with authors), tags:
-     Motivational, Success, Inspirational, Change, Future, Character (257 quotes).
+   - Only from QUOTES (picks.js): a fixed, checked list (no download, so nothing new can slip in).
    - A new random quote every time the app opens (or on "New quote").
    - Never repeats until every quote has been shown; then a fresh random round starts
      (the last one shown is never first in the new round).
 ------------------------------------------------------------------- */
-const POOL_KEY = "mfs-quotes-pool-v1";
 const SEEN_KEY = "mfs-quotes-seen-v1";
-const TAGS = "Motivational|Success|Inspirational|Change|Future|Character";
-const WEEK = 7 * 86400000;
-
-async function loadPool() {
-  try {
-    const cached = JSON.parse(localStorage.getItem(POOL_KEY) || "null");
-    if (cached && cached.quotes?.length && Date.now() - cached.at < WEEK) return cached.quotes;
-  } catch {
-    /* ignore */
-  }
-  const quotes = [];
-  for (let page = 1; page <= 10; page++) {
-    const res = await fetch(`https://api.quotable.kurokeita.dev/api/quotes?tags=${TAGS}&limit=100&page=${page}`);
-    if (!res.ok) throw new Error(`Quote service answered ${res.status}`);
-    const json = await res.json();
-    for (const q of json.data || []) {
-      if (q?.id && q.content && q.author?.name) quotes.push({ id: q.id, text: q.content, author: q.author.name, about: q.author.description || "" });
-    }
-    if (!json.metadata?.hasNextPage) break;
-  }
-  if (!quotes.length) throw new Error("No quotes came back");
-  try {
-    localStorage.setItem(POOL_KEY, JSON.stringify({ at: Date.now(), quotes }));
-  } catch {
-    /* ignore */
-  }
-  return quotes;
-}
-
-const MAX_WORDS = 30;
-const wordCount = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 
 export async function nextQuote() {
-  // only quotes of 30 words or fewer
-  const pool = (await loadPool()).filter((q) => wordCount(q.text) <= MAX_WORDS);
+  const pool = QUOTES;
   let seen;
   try {
     seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}");

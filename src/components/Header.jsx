@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { MONTH_NAMES } from "../lib/dates.js";
 import { StatCount } from "./Charts.jsx";
 
-export default function Header({ year, month0, onPrev, onNext, onToday, balance, startBalance, onStartBalance }) {
-  const [text, setText] = useState(String(startBalance));
+// "Started with £" lives in Settings now; the header only shows Total money.
+export default function Header({ year, month0, onPrev, onNext, onToday, balance }) {
   return (
     <header className="hd">
       <div className="hd-month">
@@ -21,21 +20,6 @@ export default function Header({ year, month0, onPrev, onNext, onToday, balance,
             <StatCount value={balance} prefix="£" decimals={Number.isInteger(balance) ? 0 : 2} />
           </b>
         </div>
-        <label className="hd-start">
-          <span>Started with £</span>
-          <input
-            type="number"
-            step="0.01"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              const n = parseFloat(e.target.value);
-              if (Number.isFinite(n)) onStartBalance(n);
-            }}
-            onBlur={() => setText(String(startBalance))}
-            aria-label="Starting balance in pounds"
-          />
-        </label>
       </div>
     </header>
   );

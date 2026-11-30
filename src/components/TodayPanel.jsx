@@ -20,7 +20,7 @@ function useNow() {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar, muslim = true, tools = null }) {
+export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar, muslim = true, tools = null, corner = null }) {
   const now = useNow();
   const key = dateKey(now);
   const s = useMemo(() => dayStats(state, key), [state, key]);
@@ -33,6 +33,7 @@ export default function TodayPanel({ state, balance, onOpenToday, onOpenCalendar
 
   return (
     <section className="tp" aria-label="Today">
+      {corner /* Settings gear: top-right corner of the card */}
       <div className="tp-clock">
         {tools && <div className="tp-tools">{tools}</div>}
         <div className="tp-time">

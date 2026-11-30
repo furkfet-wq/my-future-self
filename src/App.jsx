@@ -429,7 +429,6 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           }}
         />
       )}
-      {ready && <GearButton onClick={() => setSettingsOpen(true)} />}
       {ready && (
         <Account
           user={user}
@@ -497,6 +496,8 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           settings={settings}
           onChange={changeSettings}
           onClose={() => setSettingsOpen(false)}
+          startBalance={state.startBalance}
+          onStartBalance={actions.setStartBalance}
           pinOn={pinOn}
           onPin={(want) => {
             setSettingsOpen(false);
@@ -571,6 +572,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           onOpenToday={() => goToDay(dateKey(new Date()), true)}
           onOpenCalendar={(k) => setCalendarAt(k)}
           muslim={muslim}
+          corner={<GearButton onClick={() => setSettingsOpen(true)} />}
           tools={
             <>
               <ClockButton onClick={() => setClockOpen(true)} />
@@ -595,8 +597,6 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
           onNext={() => shiftMonth(1)}
           onToday={goToday}
           balance={balance}
-          startBalance={state.startBalance}
-          onStartBalance={actions.setStartBalance}
         />
 
         <Card id="habits" title="Habits" note={

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -64,7 +64,35 @@ function Switch({ label, hint, on, onChange }) {
   );
 }
 
-export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChangePin, pinOn, onPin }) {
+// Starting money (moved here from under "Total money"): typing a number saves it at once.
+function StartMoney({ value, onChange }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <label className="st-row st-money">
+      <div>
+        <b>Started with</b>
+        <span>The money you had when you started. Total money counts on from it.</span>
+      </div>
+      <span className="st-money-box">
+        £
+        <input
+          type="number"
+          step="0.01"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = parseFloat(e.target.value);
+            if (Number.isFinite(n)) onChange(n);
+          }}
+          onBlur={() => setText(String(value))}
+          aria-label="Starting money in pounds"
+        />
+      </span>
+    </label>
+  );
+}
+
+export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChangePin, pinOn, onPin, startBalance, onStartBalance }) {
   const root = useRef(null);
   const set = (k) => (v) => onChange({ ...settings, [k]: v });
   const muslim = settings.muslim !== false;
@@ -107,6 +135,7 @@ export function SettingsPanel({ settings, onChange, onClose, onTestAlarm, onChan
           </>
         )}
         <Switch label="Motivation quote" hint="Quote next to the cube" on={settings.quote} onChange={set("quote")} />
+        <StartMoney value={startBalance} onChange={onStartBalance} />
         <Switch label="PIN lock" hint="Ask for a 10-digit PIN when the app opens. Off by default." on={pinOn} onChange={onPin} />
         {pinOn && (
           <div className="st-test st-pin">

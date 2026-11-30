@@ -439,6 +439,11 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .st-close:hover { border-color: var(--fg); transform: rotate(90deg); }
 .st-row, .st-test { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .st-test { border-bottom: 0; padding-top: 16px; }
+.st-money { cursor: text; }
+.st-money-box { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 15px; color: var(--fg) !important; }
+.st-money-box input { width: 110px; background: var(--bg); color: var(--fg); border: var(--stroke) solid var(--line); border-radius: 10px;
+  padding: 7px 10px; font: inherit; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; color-scheme: dark; }
+.st-money-box input:focus { outline: none; border-color: var(--fg); }
 .st-row div, .st-test div { display: grid; gap: 2px; }
 .st-row b, .st-test b { font-size: 15px; }
 .st-row span, .st-test span { font-size: 12px; color: var(--dim); }

@@ -1,8 +1,12 @@
-/* Money button: the £ coin flips over on hover */
-.mn-btn .mn-coin { transform-box: fill-box; transform-origin: center; }
-.mn-btn:hover .mn-coin { animation: mn-flip 0.9s var(--rise); }
-@keyframes mn-flip { 0% { transform: scaleX(1); } 45% { transform: scaleX(-1) translateY(-2px); } 100% { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .mn-btn:hover .mn-coin { animation: none; } }
+/* Money button: a £ banknote; on hover a second note slides up from behind and the front note flutters like paper */
+.mn-btn .mn-pound-sign { fill: currentColor; stroke: none; font-size: 9.5px; font-weight: 900; font-family: Archivo, system-ui, sans-serif; }
+.mn-btn .mn-note > rect { fill: var(--bg); } /* paper: hides the note behind it */
+.mn-btn .mn-note-back { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity 0.35s, transform 0.6s var(--rise); }
+.mn-btn .mn-note { transform-box: fill-box; transform-origin: 50% 100%; }
+.mn-btn:hover .mn-note-back { opacity: 1; transform: translateY(-2.5px) rotate(-6deg); }
+.mn-btn:hover .mn-note { animation: mn-flutter 1s var(--rise); }
+@keyframes mn-flutter { 0% { transform: none; } 25% { transform: rotate(5deg) skewX(-6deg) translateY(-1px); } 50% { transform: rotate(-4deg) skewX(5deg); } 75% { transform: rotate(2deg) skewX(-2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mn-btn:hover .mn-note { animation: none; } .mn-btn .mn-note-back { transition: none; } }
 
 /* Money window (same frame as the calendar: .cal-back / .cal / .cal-head / .cal-side) */
 .mn .cal-head { gap: 18px; }

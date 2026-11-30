@@ -21,14 +21,18 @@ const prettyDay = (k) => {
   return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 };
 
-/* Money button: a £ coin that flips on hover. */
+/* Money button: a £ banknote. On hover a second note slides out from behind and the front one flutters. */
 export function MoneyButton({ onClick }) {
   return (
     <button className="tool-btn mn-btn" onClick={onClick} aria-label="Open money: spending and savings goals" title="Money">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <g className="mn-coin">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M14.8 8.3a2.6 2.6 0 0 0-4.6 1.7V16M8.6 12.6h4.6M8.4 16h7.2" />
+        <rect className="mn-note-back" x="3.5" y="5" width="17" height="10" rx="1.6" />
+        <g className="mn-note">
+          <rect x="2" y="8" width="20" height="11" rx="1.8" />
+          <path d="M5 11v5M19 11v5" />
+          <text x="12" y="16.6" textAnchor="middle" className="mn-pound-sign">
+            £
+          </text>
         </g>
       </svg>
     </button>

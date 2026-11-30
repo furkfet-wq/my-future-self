@@ -36,7 +36,7 @@ import { Calculator, CalculatorButton } from "./components/Calculator.jsx";
 import { Calendar, CalendarButton } from "./components/Calendar.jsx";
 import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
 import { Money, MoneyButton } from "./components/Money.jsx";
-import WeeklyReview from "./components/WeeklyReview.jsx";
+import WeeklyReview, { ReviewButton, WeeklyReviewWindow } from "./components/WeeklyReview.jsx";
 import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
 import { dueReminders } from "./lib/reminders.js";
 import { ringingCount } from "../shared/doc.js";
@@ -352,6 +352,8 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   };
   // weekly review card: Sundays (add #review to the address to see it on any day)
   const reviewPreview = typeof location !== "undefined" && location.hash === "#review";
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const closeReview = useCallback(() => setReviewOpen(false), []);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const closeMoney = useCallback(() => setMoneyOpen(false), []);
   const [timer, setTimer] = useLocal("mfs-timer-v1", { endsAt: null, pausedLeft: null, total: 0 });
@@ -487,6 +489,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {ready && <StickyNotes notes={shownStickies} onNotes={setShownStickies} freshId={freshSticky} />}
       {calendarAt !== null && <Calendar reminders={state.reminders || {}} onReminders={actions.setReminders} onClose={closeCalendar} startKey={calendarAt || undefined} alarmCount={(state.alarms || []).length} stickies={stickies} />}
       {moneyOpen && <Money state={state} balance={balance} actions={actions} onClose={closeMoney} />}
+      {reviewOpen && <WeeklyReviewWindow state={state} muslim={muslim} onReview={actions.setReview} onClose={closeReview} />}
       {ring && (
         <AlarmBanner
           kind={ring.kind}
@@ -606,6 +609,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
               <CalculatorButton onClick={() => setCalcOpen((o) => !o)} />
               <CalendarButton onClick={() => setCalendarAt("")} />
               <MoneyButton onClick={() => setMoneyOpen(true)} />
+              <ReviewButton onClick={() => setReviewOpen(true)} />
               <StickyButton
                 disabled={stickies.length >= MAX_STICKIES}
                 onClick={() => {

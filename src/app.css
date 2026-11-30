@@ -590,7 +590,17 @@ button.ad-tr:hover { background: var(--soft); translate: 0 -2px; }
 .pp-btn:hover:not(:disabled) { background: var(--fg); color: var(--bg); translate: 0 -2px; }
 .pp-note { margin: 12px 0 0; font-size: 11px; color: var(--dim); }
 
-/* ---------- Weekly review (Sundays) ---------- */
+/* ---------- Weekly review (Sundays, or any day from its button) ---------- */
+.wr-btn .wr-line { stroke-dasharray: 14; stroke-dashoffset: 0; }
+.wr-btn:hover .wr-line { animation: wr-draw 0.9s ease-out; }
+.wr-btn:hover svg { animation: wr-tilt 0.9s var(--rise); }
+@keyframes wr-draw { from { stroke-dashoffset: 14; } }
+@keyframes wr-tilt { 40% { rotate: -8deg; translate: 0 -1px; } }
+@media (prefers-reduced-motion: reduce) { .wr-btn:hover .wr-line, .wr-btn:hover svg { animation: none; } }
+.wr-win { width: min(980px, 100%); }
+.wr-win .card { border: none; margin: 0; box-shadow: none; }
+.wr h2 { position: relative; }
+.wr-close { margin-left: auto; }
 .wr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .wr-stats > div { border: var(--stroke) solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; align-content: start;
   transition: border-color 0.2s, translate 0.5s var(--rise); }

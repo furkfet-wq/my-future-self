@@ -26,6 +26,7 @@ function seed() {
     goals: [],
     reviews: {},
     moneyPrefs: null,
+    trophies: {},
   };
 }
 
@@ -61,6 +62,7 @@ function clean(s) {
     goals: Array.isArray(s.goals) ? s.goals : [],
     reviews: isMap(s.reviews) ? s.reviews : {},
     moneyPrefs: isMap(s.moneyPrefs) ? s.moneyPrefs : null,
+    trophies: isMap(s.trophies) ? s.trophies : {},
   };
 }
 
@@ -188,6 +190,8 @@ function reducer(state, action) {
       else delete logs[action.key];
       return { ...state, logs };
     }
+    case "addTrophies": // earned once, never taken away
+      return { ...state, trophies: { ...action.won, ...(state.trophies || {}) } };
     case "setMoneyPrefs":
       return { ...state, moneyPrefs: action.prefs };
     case "setGoals":
@@ -244,6 +248,7 @@ export function useStore() {
     addIncome: (key, amount) => dispatch({ type: "addIncome", key, amount }),
     clearIncome: (key) => dispatch({ type: "clearIncome", key }),
     setMoneyPrefs: (prefs) => dispatch({ type: "setMoneyPrefs", prefs }),
+    addTrophies: (won) => dispatch({ type: "addTrophies", won }),
     setReview: (week, text) => dispatch({ type: "setReview", week, text }),
     setNoteTabs: (tabs) => dispatch({ type: "setNoteTabs", tabs }),
     cross: (key, id) => dispatch({ type: "cross", key, id }),

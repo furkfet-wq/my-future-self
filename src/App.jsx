@@ -37,6 +37,9 @@ import { Calendar, CalendarButton } from "./components/Calendar.jsx";
 import { StickyNotes, StickyButton, newSticky } from "./components/Sticky.jsx";
 import { Money, MoneyButton } from "./components/Money.jsx";
 import WeeklyReview, { ReviewButton, WeeklyReviewWindow } from "./components/WeeklyReview.jsx";
+import MysteryCard from "./components/Mystery.jsx";
+import { TrophyButton, TrophyToast, TrophyShelf } from "./components/Trophies.jsx";
+import { TROPHIES, trophyStats, earnedNow } from "./lib/trophies.js";
 import { MAX_STICKIES, cleanDoc } from "../shared/doc.js";
 import { dueReminders } from "./lib/reminders.js";
 import { ringingCount } from "../shared/doc.js";
@@ -354,6 +357,26 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
   const reviewPreview = typeof location !== "undefined" && location.hash === "#review";
   const [reviewOpen, setReviewOpen] = useState(false);
   const closeReview = useCallback(() => setReviewOpen(false), []);
+  // Trophies: checked whenever the data changes; a new one pops up (one at a time) and is saved with its day
+  const tStats = useMemo(() => trophyStats(state, balance, dateKey(now)), [state, balance, dateKey(now)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [toasts, setToasts] = useState([]);
+  const [shelfOpen, setShelfOpen] = useState(false);
+  const closeShelf = useCallback(() => setShelfOpen(false), []);
+  const nextToast = useCallback(() => setToasts((q) => q.slice(1)), []);
+  const trophyCount = Object.keys(state.trophies || {}).filter((id) => TROPHIES.some((t) => t.id === id && (muslim || !t.muslim))).length;
+  useEffect(() => {
+    if (!ready) return;
+    const have = state.trophies || {};
+    const fresh = earnedNow(tStats, muslim).filter((id) => !have[id]);
+    if (!fresh.length) return;
+    const day = dateKey(new Date());
+    actions.addTrophies(Object.fromEntries(fresh.map((id) => [id, day])));
+    // the first time trophies exist, earlier work earns several at once: one pop-up for all of them
+    if (!Object.keys(have).length && fresh.length > 2) setToasts((q) => [...q, { kind: "many", n: fresh.length, key: day }]);
+    else setToasts((q) => [...q, ...fresh.map((id) => ({ kind: "one", t: TROPHIES.find((t) => t.id === id), key: id }))]);
+    sfx.complete();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the numbers change
+  }, [tStats, muslim, ready]);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const closeMoney = useCallback(() => setMoneyOpen(false), []);
   const [timer, setTimer] = useLocal("mfs-timer-v1", { endsAt: null, pausedLeft: null, total: 0 });
@@ -490,6 +513,8 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {calendarAt !== null && <Calendar reminders={state.reminders || {}} onReminders={actions.setReminders} onClose={closeCalendar} startKey={calendarAt || undefined} alarmCount={(state.alarms || []).length} stickies={stickies} />}
       {moneyOpen && <Money state={state} balance={balance} actions={actions} onClose={closeMoney} />}
       {reviewOpen && <WeeklyReviewWindow state={state} muslim={muslim} onReview={actions.setReview} onClose={closeReview} />}
+      {shelfOpen && <TrophyShelf trophies={state.trophies || {}} muslim={muslim} onClose={closeShelf} />}
+      {toasts[0] && <TrophyToast key={toasts[0].key} item={toasts[0]} onDone={nextToast} onOpen={() => setShelfOpen(true)} />}
       {ring && (
         <AlarmBanner
           kind={ring.kind}
@@ -593,7 +618,8 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
       {!locked && loading && <Loader onLift={() => setReady(true)} onDone={() => setLoading(false)} />}
       {ready && (
       <main className="app">
-        <Hero streak={heldStreak?.h ?? streakDays} salahStreak={heldStreak?.s ?? salahDays} pulse={pulse.h} salahPulse={pulse.s} showVerse={settings.verse} showQuote={settings.quote} muslim={muslim} />
+        <Hero streak={heldStreak?.h ?? streakDays} salahStreak={heldStreak?.s ?? salahDays} pulse={pulse.h} salahPulse={pulse.s} showVerse={settings.verse} showQuote={settings.quote} muslim={muslim}
+          left={<MysteryCard state={state} stats={tStats} muslim={muslim} trophyCount={trophyCount} onTrophies={() => setShelfOpen(true)} />} />
 
         <TodayPanel
           state={state}
@@ -606,6 +632,7 @@ export default function App({ user, startVersion, onSignOut, onSignOutEverywhere
               <GearButton onClick={() => setSettingsOpen(true)} />
               <MoneyButton onClick={() => setMoneyOpen(true)} />
               <ReviewButton onClick={() => setReviewOpen(true)} />
+              <TrophyButton onClick={() => setShelfOpen(true)} count={trophyCount} />
             </div>
           }
           tools={

@@ -276,6 +276,7 @@ export function cleanDoc(doc) {
       goals: cleanGoals(s.goals),
       reviews: cleanReviews(s.reviews),
       moneyPrefs: cleanMoneyPrefs(s.moneyPrefs),
+      trophies: cleanTrophies(s.trophies),
     },
     settings,
   };
@@ -330,6 +331,16 @@ function cleanMoneyPrefs(p) {
       const v = money2(p.budgets[c]);
       if (v != null) out.budgets[c] = v;
     }
+  return out;
+}
+
+// trophies earned: { "first-tick": "2026-11-30" } (id -> the day it was earned)
+function cleanTrophies(map) {
+  const out = {};
+  for (const [id, day] of Object.entries(isObj(map) ? map : {})) {
+    if (Object.keys(out).length >= 100) break;
+    if (/^[a-z0-9-]{1,32}$/.test(id) && typeof day === "string" && DAY.test(day)) out[id] = day;
+  }
   return out;
 }
 
